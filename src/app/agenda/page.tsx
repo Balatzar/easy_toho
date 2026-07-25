@@ -13,15 +13,17 @@ import {
   releaseMonthLabel,
   shiftReleaseMonth,
 } from "@/lib/eiga-release-calendar";
-import { agendaHref } from "@/lib/routes";
+import {
+  type AgendaFilter,
+  agendaHref,
+  normalizeAgendaFilter,
+} from "@/lib/routes";
 import { resolvePlanningSelection } from "@/lib/schedules";
 
 export const metadata: Metadata = createPageMetadata({
   title: "Agenda",
   description: "A month-by-month calendar of upcoming film releases in Japan.",
 });
-
-type AgendaFilter = "all" | "english";
 
 type SearchParams = Promise<{
   month?: string | string[];
@@ -35,7 +37,7 @@ export default async function AgendaPage({
 }) {
   const params = await searchParams;
   const month = normalizeReleaseMonth(firstParam(params.month));
-  const filter = normalizeFilter(firstParam(params.filter));
+  const filter = normalizeAgendaFilter(firstParam(params.filter));
   const selectedDate = resolvePlanningSelection(undefined).selectedDate;
 
   return (
@@ -263,10 +265,6 @@ function releaseDateLabel(date: string): string {
 function googleJapanReleaseSearchHref(title: string): string {
   const params = new URLSearchParams({ q: `${title} movie` });
   return `https://www.google.com/search?${params}`;
-}
-
-function normalizeFilter(value: string | undefined): AgendaFilter {
-  return value === "english" ? "english" : "all";
 }
 
 function firstParam(value: string | string[] | undefined): string | undefined {

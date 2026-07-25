@@ -2,7 +2,7 @@ import {
   type EigaReleaseDetail,
   type JapanReleaseDateGroup,
   type JapanRelease,
-  EIGA_BASE_URL,
+  eigaReleaseCalendarUrl,
   parseEigaReleaseDetailPage,
   parseEigaReleaseCalendarPage,
   releaseForEnglishFilter,
@@ -30,9 +30,8 @@ export async function getJapanReleaseCalendar(
   filter: "all" | "english" = "all",
 ): Promise<JapanReleaseCalendarResult> {
   try {
-    const compactMonth = month.replace("-", "");
     const html = await fetchTextWithTimeout(
-      `${EIGA_BASE_URL}/coming/${compactMonth}/`,
+      eigaReleaseCalendarUrl(month),
       {
         timeoutMs: 10_000,
         init: { next: { revalidate: RELEASE_CALENDAR_CACHE_SECONDS } },

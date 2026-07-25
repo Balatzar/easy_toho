@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  eigaReleaseCalendarUrl,
   parseEigaReleaseDetailPage,
   normalizeReleaseMonth,
   parseEigaReleaseCalendarPage,
@@ -90,6 +91,17 @@ test("normalizes and shifts release months", () => {
   assert.equal(normalizeReleaseMonth(undefined, "2026-07"), "2026-07");
   assert.equal(shiftReleaseMonth("2026-12", 1), "2027-01");
   assert.equal(shiftReleaseMonth("2026-01", -1), "2025-12");
+});
+
+test("uses Eiga's unscoped calendar URL for the current Tokyo month", () => {
+  assert.equal(
+    eigaReleaseCalendarUrl("2026-07", "2026-07"),
+    "https://eiga.com/coming/",
+  );
+  assert.equal(
+    eigaReleaseCalendarUrl("2026-08", "2026-07"),
+    "https://eiga.com/coming/202608/",
+  );
 });
 
 test("uses Eiga detail country and original title for the English filter", () => {

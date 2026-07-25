@@ -35,6 +35,14 @@ export function currentReleaseMonthTokyo(now = new Date()): string {
   return `${year}-${month}`;
 }
 
+export function eigaReleaseCalendarUrl(
+  month: string,
+  currentMonth = currentReleaseMonthTokyo(),
+): string {
+  if (month === currentMonth) return `${EIGA_BASE_URL}/coming/`;
+  return `${EIGA_BASE_URL}/coming/${month.replace("-", "")}/`;
+}
+
 export function normalizeReleaseMonth(
   value: string | undefined,
   fallback = currentReleaseMonthTokyo(),

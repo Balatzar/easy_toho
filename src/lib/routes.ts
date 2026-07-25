@@ -1,3 +1,5 @@
+export type AgendaFilter = "all" | "english";
+
 export function plannerHref(cinema: string, date: string): string {
   const params = new URLSearchParams({ cinema, date });
   return `/?${params}`;
@@ -20,13 +22,19 @@ export function statsHref(date: string): string {
 
 export function agendaHref(
   month?: string,
-  filter: "all" | "english" = "all",
+  filter: AgendaFilter = "english",
 ): string {
   const params = new URLSearchParams();
   if (month) params.set("month", month);
-  if (filter === "english") params.set("filter", "english");
+  params.set("filter", filter);
   const search = params.toString();
   return `/agenda${search ? `?${search}` : ""}`;
+}
+
+export function normalizeAgendaFilter(
+  value: string | undefined,
+): AgendaFilter {
+  return value === "all" ? "all" : "english";
 }
 
 export function movieHref(movieId: string, date: string): string {
