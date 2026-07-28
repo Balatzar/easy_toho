@@ -1,14 +1,12 @@
 import { TOKYO_CINEMAS, type Cinema } from "./cinemas";
 import {
+  type CinemaScheduleFailure,
+  type LoadedCinemaSchedule,
   type Showtime,
+  getCinemaSchedules,
   isImaxScreening,
 } from "./schedules";
 import { timeToMinutes } from "./schedule-model";
-import {
-  type CinemaScheduleFailure,
-  type LoadedCinemaSchedule,
-  getCinemaSchedules,
-} from "./schedule-aggregate";
 import { groupMovieIdentities } from "./movie-identity-groups";
 
 export type CinemaStat = {

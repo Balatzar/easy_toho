@@ -1,9 +1,10 @@
-import { IMAX_CAPABLE_CINEMAS, TOKYO_CINEMAS, type Cinema } from "./cinemas";
+import { IMAX_CAPABLE_CINEMAS, type Cinema } from "./cinemas";
 import {
+  type CinemaScheduleFailure,
+  type LoadedCinemaSchedule,
   type MovieCard,
-  type ScheduleResult,
   type Showtime,
-  getSchedule,
+  getCinemaSchedules,
   isImaxScreening,
 } from "./schedules";
 import { earliestMinutes } from "./schedule-model";
@@ -12,11 +13,6 @@ import {
   findMovieIdentityGroup,
   groupMovieIdentities,
 } from "./movie-identity-groups";
-
-export type CinemaScheduleFailure = {
-  cinema: Cinema;
-  error: string;
-};
 
 export type EnglishWatchableMovie = {
   id: string;
@@ -60,16 +56,6 @@ export type ImaxAvailableMovie = {
 
 export type ImaxAvailableMoviesResult = {
   movies: ImaxAvailableMovie[];
-  failedCinemas: CinemaScheduleFailure[];
-};
-
-export type LoadedCinemaSchedule = {
-  cinema: Cinema;
-  cards: MovieCard[];
-};
-
-export type MultiCinemaScheduleResult = {
-  loaded: LoadedCinemaSchedule[];
   failedCinemas: CinemaScheduleFailure[];
 };
 
@@ -196,43 +182,6 @@ export async function getMovieProjectionList(
     cinemas: cinemas.sort(compareProjectionCinemas),
     failedCinemas: schedules.failedCinemas,
   };
-}
-
-export async function getCinemaSchedules(
-  selectedDate: string,
-  cinemas: Cinema[] = TOKYO_CINEMAS,
-): Promise<MultiCinemaScheduleResult> {
-  const results = await Promise.all(
-    cinemas.map(async (cinema) => {
-      const schedule = await getSchedule(cinema, selectedDate);
-      return { cinema, schedule };
-    }),
-  );
-
-  return results.reduce<MultiCinemaScheduleResult>(
-    (aggregate, result) => {
-      if (isLoadedSchedule(result.schedule)) {
-        aggregate.loaded.push({
-          cinema: result.cinema,
-          cards: result.schedule.cards,
-        });
-      } else {
-        aggregate.failedCinemas.push({
-          cinema: result.cinema,
-          error: result.schedule.error,
-        });
-      }
-
-      return aggregate;
-    },
-    { loaded: [], failedCinemas: [] },
-  );
-}
-
-function isLoadedSchedule(
-  schedule: ScheduleResult,
-): schedule is Extract<ScheduleResult, { ok: true }> {
-  return schedule.ok;
 }
 
 function compareProjectionCinemas(

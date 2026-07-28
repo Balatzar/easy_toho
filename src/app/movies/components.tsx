@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import type { CinemaScheduleFailure } from "@/lib/schedule-aggregate";
+import type { CinemaScheduleFailure } from "@/lib/schedules";
 import {
   type LanguageRank,
   type PlanningDay,

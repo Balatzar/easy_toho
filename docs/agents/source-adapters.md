@@ -22,6 +22,12 @@ Each adapter accepts a source-neutral Cinema slug and returns the same app-level
 - `MovieCard`
 - `Showtime`
 
+The shared `schedules.ts` module owns adapter selection, single-Cinema loading,
+and concurrent multi-Cinema loading. It constructs the Partial Schedule Result
+while preserving Cinema input order and source-provided failure messages.
+Movie-query and Cinema Stats modules consume that interface; they do not own
+Schedule Source orchestration or import one another to obtain it.
+
 Construct every `MovieCard` through `createMovieCard` from
 `schedule-model.ts`. The constructor owns source-neutral Movie Identity,
 reader-facing title, card-level Language Presentation, and Published Showtime
