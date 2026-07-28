@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import type { SmtCinemaConfig } from "./cinemas";
+import type { CinemaSlugFor } from "./cinemas";
 import {
   type PlanningDay,
   type SourcePlanningDay,
@@ -32,6 +32,28 @@ import {
 const SMT_BASE = "https://www.smt-cinema.com";
 const SMT_SCHEDULE_BASE = `${SMT_BASE}/html/site/pc/schedule`;
 
+type SmtCinemaConfig = {
+  schedulePrefix: string;
+  theaterCode: string;
+};
+
+const SMT_CINEMA_CONFIGS = {
+  "marunouchi-piccadilly": { schedulePrefix: "s0100", theaterCode: "1052" },
+  "shinjuku-piccadilly": { schedulePrefix: "s0100", theaterCode: "1051" },
+} satisfies Record<CinemaSlugFor<"smt">, SmtCinemaConfig>;
+
+function smtCinemaConfig(cinemaSlug: string): SmtCinemaConfig {
+  const config = (
+    SMT_CINEMA_CONFIGS as Partial<Record<string, SmtCinemaConfig>>
+  )[cinemaSlug];
+
+  if (!config) {
+    throw new Error(`SMT has no provider configuration for Cinema ${cinemaSlug}.`);
+  }
+
+  return config;
+}
+
 type SmtMovieGroup = {
   rawEnglishLabels: Set<string>;
   sourceLabels: Set<string>;
@@ -42,8 +64,9 @@ type SmtMovieGroup = {
 };
 
 export async function getPlanningDays(
-  config: SmtCinemaConfig,
+  cinemaSlug: string,
 ): Promise<PlanningDay[]> {
+  const config = smtCinemaConfig(cinemaSlug);
   try {
     const sourceDays = await getCachedPlanningDays(
       config.schedulePrefix,
@@ -74,9 +97,10 @@ const getCachedPlanningDays = unstable_cache(
 );
 
 export async function getSchedule(
-  config: SmtCinemaConfig,
+  cinemaSlug: string,
   selectedDate: string,
 ): Promise<ScheduleResult> {
+  const config = smtCinemaConfig(cinemaSlug);
   try {
     const schedule = await getCachedScheduleSnapshot(
       config.schedulePrefix,

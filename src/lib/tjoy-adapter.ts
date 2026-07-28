@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import type { TjoyCinemaConfig } from "./cinemas";
+import type { CinemaSlugFor } from "./cinemas";
 import {
   type PlanningDay,
   type SourcePlanningDay,
@@ -27,6 +27,29 @@ import {
 
 const TJOY_BASE = "https://tjoy.jp";
 
+type TjoyCinemaConfig = {
+  sitePath: string;
+  theaterId: string;
+};
+
+const TJOY_CINEMA_CONFIGS = {
+  "shinjuku-wald-9": { sitePath: "shinjuku_wald9", theaterId: "140" },
+  "t-joy-seibu-oizumi": { sitePath: "t-joy_seibu_oizumi", theaterId: "120" },
+  "t-joy-prince-shinagawa": { sitePath: "tjoy-prince-shinagawa", theaterId: "180" },
+} satisfies Record<CinemaSlugFor<"tjoy">, TjoyCinemaConfig>;
+
+function tjoyCinemaConfig(cinemaSlug: string): TjoyCinemaConfig {
+  const config = (
+    TJOY_CINEMA_CONFIGS as Partial<Record<string, TjoyCinemaConfig>>
+  )[cinemaSlug];
+
+  if (!config) {
+    throw new Error(`T-Joy has no provider configuration for Cinema ${cinemaSlug}.`);
+  }
+
+  return config;
+}
+
 type TjoyPageSession = {
   html: string;
   csrfToken: string;
@@ -53,8 +76,9 @@ type TjoyMovieGroup = {
 };
 
 export async function getPlanningDays(
-  config: TjoyCinemaConfig,
+  cinemaSlug: string,
 ): Promise<PlanningDay[]> {
+  const config = tjoyCinemaConfig(cinemaSlug);
   try {
     const sourceDays = await getCachedPlanningDays(config.sitePath);
 
@@ -75,9 +99,10 @@ const getCachedPlanningDays = unstable_cache(
 );
 
 export async function getSchedule(
-  config: TjoyCinemaConfig,
+  cinemaSlug: string,
   selectedDate: string,
 ): Promise<ScheduleResult> {
+  const config = tjoyCinemaConfig(cinemaSlug);
   try {
     const schedule = await getCachedScheduleSnapshot(
       config.sitePath,

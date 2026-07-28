@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import type { TohoCinemaConfig } from "./cinemas";
+import type { CinemaSlugFor } from "./cinemas";
 import {
   type PlanningDay,
   type SourcePlanningDay,
@@ -27,6 +27,40 @@ import {
 const TOHO_API_BASE = "https://api2.tohotheater.jp";
 const TOHO_MOVIE_BASE = "https://hlo.tohotheater.jp/net/movie/TNPI3060J01.do";
 const TOHO_IMAGE_BASE = "https://www.tohotheater.jp/images_net/movie";
+
+type TohoCinemaConfig = {
+  scheduleCode: string;
+  theaterCode: string;
+};
+
+const TOHO_CINEMA_CONFIGS = {
+  "hibiya": { scheduleCode: "081", theaterCode: "081" },
+  "chanter": { scheduleCode: "081", theaterCode: "041" },
+  "shinjuku": { scheduleCode: "076", theaterCode: "076" },
+  "ikebukuro": { scheduleCode: "084", theaterCode: "084" },
+  "nihonbashi": { scheduleCode: "073", theaterCode: "073" },
+  "ueno": { scheduleCode: "080", theaterCode: "080" },
+  "roppongi-hills": { scheduleCode: "009", theaterCode: "009" },
+  "shibuya": { scheduleCode: "043", theaterCode: "043" },
+  "oimachi": { scheduleCode: "090", theaterCode: "090" },
+  "nishiarai": { scheduleCode: "040", theaterCode: "040" },
+  "minamiosawa": { scheduleCode: "006", theaterCode: "006" },
+  "fuchu": { scheduleCode: "012", theaterCode: "012" },
+  "tachikawa-tachihi": { scheduleCode: "085", theaterCode: "085" },
+  "kinshicho": { scheduleCode: "029", theaterCode: "029" },
+} satisfies Record<CinemaSlugFor<"toho">, TohoCinemaConfig>;
+
+function tohoCinemaConfig(cinemaSlug: string): TohoCinemaConfig {
+  const config = (
+    TOHO_CINEMA_CONFIGS as Partial<Record<string, TohoCinemaConfig>>
+  )[cinemaSlug];
+
+  if (!config) {
+    throw new Error(`TOHO has no provider configuration for Cinema ${cinemaSlug}.`);
+  }
+
+  return config;
+}
 type SeatSalesStatusCode = "A" | "B" | "C" | "D" | "G" | "unknown";
 
 type LoadedScheduleResult = Extract<ScheduleResult, { ok: true }>;
@@ -97,8 +131,9 @@ type MovieGroup = {
 };
 
 export async function getPlanningDays(
-  config: TohoCinemaConfig,
+  cinemaSlug: string,
 ): Promise<PlanningDay[]> {
+  const config = tohoCinemaConfig(cinemaSlug);
   try {
     return createPlanningWindow(
       await getCachedPlanningDays(config.scheduleCode),
@@ -153,9 +188,10 @@ async function fetchPlanningDays(
 }
 
 export async function getSchedule(
-  config: TohoCinemaConfig,
+  cinemaSlug: string,
   selectedDate: string,
 ): Promise<ScheduleResult> {
+  const config = tohoCinemaConfig(cinemaSlug);
   try {
     const schedule = await getCachedScheduleSnapshot(
       config.scheduleCode,

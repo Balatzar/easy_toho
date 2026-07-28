@@ -1,4 +1,4 @@
-import type { ScheduleSource } from "./schedule-model";
+import type { ScheduleSource, ScheduleSourceId } from "./schedule-model";
 
 export type Cinema = {
   slug: string;
@@ -12,62 +12,27 @@ export type Cinema = {
   source: ScheduleSource;
 };
 
-export type TohoCinemaConfig = Cinema & {
-  adapter: "toho";
-  scheduleCode: string;
-  theaterCode: string;
+type CinemaReference = Omit<Cinema, "source"> & {
+  sourceId: ScheduleSourceId;
 };
 
-export type SmtCinemaConfig = Cinema & {
-  adapter: "smt";
-  theaterCode: string;
-  schedulePrefix: string;
-};
-
-export type TjoyCinemaConfig = Cinema & {
-  adapter: "tjoy";
-  sitePath: string;
-  theaterId: string;
-};
-
-export type EigaCinemaConfig = Cinema & {
-  adapter: "eiga";
-  theaterPath: string;
-};
-
-export type CinemaConfig =
-  | TohoCinemaConfig
-  | SmtCinemaConfig
-  | TjoyCinemaConfig
-  | EigaCinemaConfig;
-
-type WithoutSource<Config extends Cinema> = Config extends unknown
-  ? Omit<Config, "source">
-  : never;
-
-type CinemaConfigReference = WithoutSource<CinemaConfig>;
-
-const SOURCE_BY_ADAPTER = {
+const SCHEDULE_SOURCES = {
   toho: { id: "toho", name: "TOHO Cinemas" },
   smt: { id: "smt", name: "SMT Cinemas" },
   tjoy: { id: "tjoy", name: "T-Joy" },
   eiga: { id: "eiga", name: "eiga.com" },
-} satisfies {
-  [Adapter in CinemaConfig["adapter"]]: ScheduleSource & { id: Adapter };
-};
+} satisfies Record<ScheduleSourceId, ScheduleSource>;
 
 export const DEFAULT_CINEMA_SLUG = "ikebukuro";
 
-const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
+const CINEMA_REFERENCES = [
   {
     slug: "hibiya",
     name: "Hibiya Toho",
     area: "Hibiya",
     coordinates: { lat: 35.6730666, lng: 139.7594149 },
     imax: "imaxLaser",
-    adapter: "toho",
-    scheduleCode: "081",
-    theaterCode: "081",
+    sourceId: "toho",
   },
   {
     slug: "chanter",
@@ -75,9 +40,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Hibiya",
     coordinates: { lat: 35.6734305, lng: 139.7604959 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "081",
-    theaterCode: "041",
+    sourceId: "toho",
   },
   {
     slug: "marunouchi-piccadilly",
@@ -85,9 +48,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Marunouchi",
     coordinates: { lat: 35.6736278, lng: 139.7627443 },
     imax: null,
-    adapter: "smt",
-    theaterCode: "1052",
-    schedulePrefix: "s0100",
+    sourceId: "smt",
   },
   {
     slug: "shinjuku",
@@ -95,9 +56,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.6951537, lng: 139.7019637 },
     imax: "imaxLaser",
-    adapter: "toho",
-    scheduleCode: "076",
-    theaterCode: "076",
+    sourceId: "toho",
   },
   {
     slug: "shinjuku-wald-9",
@@ -105,9 +64,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.6901173, lng: 139.7059134 },
     imax: null,
-    adapter: "tjoy",
-    sitePath: "shinjuku_wald9",
-    theaterId: "140",
+    sourceId: "tjoy",
   },
   {
     slug: "t-joy-seibu-oizumi",
@@ -115,9 +72,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Oizumi",
     coordinates: { lat: 35.752383, lng: 139.594855 },
     imax: null,
-    adapter: "tjoy",
-    sitePath: "t-joy_seibu_oizumi",
-    theaterId: "120",
+    sourceId: "tjoy",
   },
   {
     slug: "shinjuku-piccadilly",
@@ -125,9 +80,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.6926548, lng: 139.7037539 },
     imax: null,
-    adapter: "smt",
-    theaterCode: "1051",
-    schedulePrefix: "s0100",
+    sourceId: "smt",
   },
   {
     slug: "t-joy-prince-shinagawa",
@@ -135,9 +88,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinagawa",
     coordinates: { lat: 35.6276353, lng: 139.7367036 },
     imax: "imax",
-    adapter: "tjoy",
-    sitePath: "tjoy-prince-shinagawa",
-    theaterId: "180",
+    sourceId: "tjoy",
   },
   {
     slug: "ikebukuro",
@@ -145,9 +96,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ikebukuro",
     coordinates: { lat: 35.7323633, lng: 139.7154911 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "084",
-    theaterCode: "084",
+    sourceId: "toho",
   },
   {
     slug: "nihonbashi",
@@ -155,9 +104,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Nihonbashi",
     coordinates: { lat: 35.6869786, lng: 139.7748976 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "073",
-    theaterCode: "073",
+    sourceId: "toho",
   },
   {
     slug: "ueno",
@@ -165,9 +112,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ueno",
     coordinates: { lat: 35.7068718, lng: 139.7731586 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "080",
-    theaterCode: "080",
+    sourceId: "toho",
   },
   {
     slug: "roppongi-hills",
@@ -175,9 +120,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Roppongi",
     coordinates: { lat: 35.6595169, lng: 139.729227 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "009",
-    theaterCode: "009",
+    sourceId: "toho",
   },
   {
     slug: "shibuya",
@@ -185,9 +128,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.6591861, lng: 139.6988833 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "043",
-    theaterCode: "043",
+    sourceId: "toho",
   },
   {
     slug: "oimachi",
@@ -195,9 +136,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Oimachi",
     coordinates: { lat: 35.6084367, lng: 139.7325967 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "090",
-    theaterCode: "090",
+    sourceId: "toho",
   },
   {
     slug: "nishiarai",
@@ -205,9 +144,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Nishiarai",
     coordinates: { lat: 35.7745552, lng: 139.7856383 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "040",
-    theaterCode: "040",
+    sourceId: "toho",
   },
   {
     slug: "minamiosawa",
@@ -215,9 +152,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Minamiosawa",
     coordinates: { lat: 35.6148156, lng: 139.3805838 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "006",
-    theaterCode: "006",
+    sourceId: "toho",
   },
   {
     slug: "fuchu",
@@ -225,9 +160,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Fuchu",
     coordinates: { lat: 35.6713819, lng: 139.4809623 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "012",
-    theaterCode: "012",
+    sourceId: "toho",
   },
   {
     slug: "tachikawa-tachihi",
@@ -235,9 +168,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Tachikawa",
     coordinates: { lat: 35.7125451, lng: 139.4161569 },
     imax: "imax",
-    adapter: "toho",
-    scheduleCode: "085",
-    theaterCode: "085",
+    sourceId: "toho",
   },
   {
     slug: "kinshicho",
@@ -245,9 +176,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Kinshicho",
     coordinates: { lat: 35.6963172, lng: 139.8156414 },
     imax: null,
-    adapter: "toho",
-    scheduleCode: "029",
-    theaterCode: "029",
+    sourceId: "toho",
   },
   {
     slug: "grand-cinema-sunshine",
@@ -255,8 +184,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ikebukuro",
     coordinates: { lat: 35.730497, lng: 139.716437 },
     imax: "imaxLaser",
-    adapter: "eiga",
-    theaterPath: "/theater/13/130501/3291/",
+    sourceId: "eiga",
   },
   {
     slug: "109-premium-shinjuku",
@@ -264,8 +192,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.695921, lng: 139.70072 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130201/3318/",
+    sourceId: "eiga",
   },
   {
     slug: "united-cinemas-toyosu",
@@ -273,8 +200,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Toyosu",
     coordinates: { lat: 35.655693, lng: 139.791796 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130708/3079/",
+    sourceId: "eiga",
   },
   {
     slug: "cinema-sunshine-heiwajima",
@@ -282,8 +208,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ota",
     coordinates: { lat: 35.583436, lng: 139.738502 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130704/3077/",
+    sourceId: "eiga",
   },
   {
     slug: "109-futakotamagawa",
@@ -291,8 +216,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Setagaya",
     coordinates: { lat: 35.611305, lng: 139.629419 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130615/3264/",
+    sourceId: "eiga",
   },
   {
     slug: "bunkamura-le-cinema",
@@ -300,8 +224,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.660156, lng: 139.702394 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3321/",
+    sourceId: "eiga",
   },
   {
     slug: "human-trust-shibuya",
@@ -309,8 +232,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.66152, lng: 139.703002 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3042/",
+    sourceId: "eiga",
   },
   {
     slug: "image-forum",
@@ -318,8 +240,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.661337, lng: 139.70872 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3028/",
+    sourceId: "eiga",
   },
   {
     slug: "eurospace",
@@ -327,8 +248,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.659791, lng: 139.695281 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3044/",
+    sourceId: "eiga",
   },
   {
     slug: "cinema-vera",
@@ -336,8 +256,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.659791, lng: 139.695281 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3298/",
+    sourceId: "eiga",
   },
   {
     slug: "cine-quinto",
@@ -345,8 +264,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.660922, lng: 139.69949 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3283/",
+    sourceId: "eiga",
   },
   {
     slug: "white-cine-quinto",
@@ -354,8 +272,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.662194, lng: 139.698863 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3295/",
+    sourceId: "eiga",
   },
   {
     slug: "shibuya-humax",
@@ -363,8 +280,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shibuya",
     coordinates: { lat: 35.661331, lng: 139.699768 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130301/3041/",
+    sourceId: "eiga",
   },
   {
     slug: "yebisu-garden-cinema",
@@ -372,8 +288,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ebisu",
     coordinates: { lat: 35.642292, lng: 139.713597 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130608/3261/",
+    sourceId: "eiga",
   },
   {
     slug: "shinjuku-musashinokan",
@@ -381,8 +296,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.691199, lng: 139.701959 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130201/3026/",
+    sourceId: "eiga",
   },
   {
     slug: "theatre-shinjuku",
@@ -390,8 +304,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.691423, lng: 139.705398 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130201/3022/",
+    sourceId: "eiga",
   },
   {
     slug: "cinemart-shinjuku",
@@ -399,8 +312,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.691596, lng: 139.705401 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130201/3020/",
+    sourceId: "eiga",
   },
   {
     slug: "ks-cinema",
@@ -408,8 +320,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.689571, lng: 139.702752 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130201/3018/",
+    sourceId: "eiga",
   },
   {
     slug: "kino-cinema-shinjuku",
@@ -417,8 +328,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Shinjuku",
     coordinates: { lat: 35.691596, lng: 139.705401 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130201/3322/",
+    sourceId: "eiga",
   },
   {
     slug: "human-trust-yurakucho",
@@ -426,8 +336,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Yurakucho",
     coordinates: { lat: 35.674173, lng: 139.763817 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130102/3004/",
+    sourceId: "eiga",
   },
   {
     slug: "kadokawa-yurakucho",
@@ -435,8 +344,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Yurakucho",
     coordinates: { lat: 35.675214, lng: 139.763333 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130102/3248/",
+    sourceId: "eiga",
   },
   {
     slug: "cine-switch-ginza",
@@ -444,8 +352,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ginza",
     coordinates: { lat: 35.672332, lng: 139.764657 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130101/3005/",
+    sourceId: "eiga",
   },
   {
     slug: "shin-bungeiza",
@@ -453,8 +360,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ikebukuro",
     coordinates: { lat: 35.731774, lng: 139.714584 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130501/3055/",
+    sourceId: "eiga",
   },
   {
     slug: "cinema-rosa",
@@ -462,8 +368,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Ikebukuro",
     coordinates: { lat: 35.732439, lng: 139.710615 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130501/3052/",
+    sourceId: "eiga",
   },
   {
     slug: "pole-pole-higashi-nakano",
@@ -471,8 +376,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Higashi-Nakano",
     coordinates: { lat: 35.706115, lng: 139.68474 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130612/3292/",
+    sourceId: "eiga",
   },
   {
     slug: "stranger",
@@ -480,8 +384,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Kikukawa",
     coordinates: { lat: 35.688731, lng: 139.806456 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130718/3319/",
+    sourceId: "eiga",
   },
   {
     slug: "meguro-cinema",
@@ -489,8 +392,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Meguro",
     coordinates: { lat: 35.634434, lng: 139.715784 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130609/3069/",
+    sourceId: "eiga",
   },
   {
     slug: "waseda-shochiku",
@@ -498,8 +400,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Takadanobaba",
     coordinates: { lat: 35.711352, lng: 139.704252 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130611/3071/",
+    sourceId: "eiga",
   },
   {
     slug: "laputa-asagaya",
@@ -507,8 +408,7 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Asagaya",
     coordinates: { lat: 35.705906, lng: 139.635467 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130610/3070/",
+    sourceId: "eiga",
   },
   {
     slug: "uplink-kichijoji",
@@ -516,14 +416,21 @@ const CINEMA_CONFIG_REFERENCES: CinemaConfigReference[] = [
     area: "Kichijoji",
     coordinates: { lat: 35.703489, lng: 139.579595 },
     imax: null,
-    adapter: "eiga",
-    theaterPath: "/theater/13/130809/3285/",
+    sourceId: "eiga",
   },
-];
+] as const satisfies readonly CinemaReference[];
 
-const CINEMA_CONFIGS = CINEMA_CONFIG_REFERENCES.map(withScheduleSource);
+export type CinemaSlugFor<SourceId extends ScheduleSourceId> = Extract<
+  (typeof CINEMA_REFERENCES)[number],
+  { sourceId: SourceId }
+>["slug"];
 
-export const TOKYO_CINEMAS: Cinema[] = CINEMA_CONFIGS.map(toCinema);
+export const TOKYO_CINEMAS: Cinema[] = CINEMA_REFERENCES.map(
+  ({ sourceId, ...cinema }) => ({
+    ...cinema,
+    source: SCHEDULE_SOURCES[sourceId],
+  }),
+);
 
 export const IMAX_CAPABLE_CINEMAS = TOKYO_CINEMAS.filter(
   (cinema) => cinema.imax,
@@ -535,40 +442,4 @@ export function getCinemaBySlug(slug: string | undefined): Cinema {
     TOKYO_CINEMAS.find((cinema) => cinema.slug === DEFAULT_CINEMA_SLUG) ??
     TOKYO_CINEMAS[0]
   );
-}
-
-export function getCinemaConfig(cinema: Cinema): CinemaConfig {
-  return getCinemaConfigBySlug(cinema.slug);
-}
-
-export function getCinemaConfigBySlug(slug: string | undefined): CinemaConfig {
-  return (
-    CINEMA_CONFIGS.find((cinema) => cinema.slug === slug) ??
-    CINEMA_CONFIGS.find((cinema) => cinema.slug === DEFAULT_CINEMA_SLUG) ??
-    CINEMA_CONFIGS[0]
-  );
-}
-
-function toCinema(config: CinemaConfig): Cinema {
-  return {
-    slug: config.slug,
-    name: config.name,
-    area: config.area,
-    coordinates: config.coordinates,
-    imax: config.imax,
-    source: config.source,
-  };
-}
-
-function withScheduleSource(config: CinemaConfigReference): CinemaConfig {
-  switch (config.adapter) {
-    case "toho":
-      return { ...config, source: SOURCE_BY_ADAPTER.toho };
-    case "smt":
-      return { ...config, source: SOURCE_BY_ADAPTER.smt };
-    case "tjoy":
-      return { ...config, source: SOURCE_BY_ADAPTER.tjoy };
-    case "eiga":
-      return { ...config, source: SOURCE_BY_ADAPTER.eiga };
-  }
 }

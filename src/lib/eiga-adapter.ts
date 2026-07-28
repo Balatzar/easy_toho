@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import type { EigaCinemaConfig } from "./cinemas";
+import type { CinemaSlugFor } from "./cinemas";
 import {
   type PlanningDay,
   type SourcePlanningDay,
@@ -30,6 +30,55 @@ import {
 const EIGA_BASE = "https://eiga.com";
 const EIGA_SCREEN_LABEL = "Screen not listed";
 
+type EigaCinemaConfig = {
+  theaterPath: string;
+};
+
+const EIGA_CINEMA_CONFIGS = {
+  "grand-cinema-sunshine": { theaterPath: "/theater/13/130501/3291/" },
+  "109-premium-shinjuku": { theaterPath: "/theater/13/130201/3318/" },
+  "united-cinemas-toyosu": { theaterPath: "/theater/13/130708/3079/" },
+  "cinema-sunshine-heiwajima": { theaterPath: "/theater/13/130704/3077/" },
+  "109-futakotamagawa": { theaterPath: "/theater/13/130615/3264/" },
+  "bunkamura-le-cinema": { theaterPath: "/theater/13/130301/3321/" },
+  "human-trust-shibuya": { theaterPath: "/theater/13/130301/3042/" },
+  "image-forum": { theaterPath: "/theater/13/130301/3028/" },
+  "eurospace": { theaterPath: "/theater/13/130301/3044/" },
+  "cinema-vera": { theaterPath: "/theater/13/130301/3298/" },
+  "cine-quinto": { theaterPath: "/theater/13/130301/3283/" },
+  "white-cine-quinto": { theaterPath: "/theater/13/130301/3295/" },
+  "shibuya-humax": { theaterPath: "/theater/13/130301/3041/" },
+  "yebisu-garden-cinema": { theaterPath: "/theater/13/130608/3261/" },
+  "shinjuku-musashinokan": { theaterPath: "/theater/13/130201/3026/" },
+  "theatre-shinjuku": { theaterPath: "/theater/13/130201/3022/" },
+  "cinemart-shinjuku": { theaterPath: "/theater/13/130201/3020/" },
+  "ks-cinema": { theaterPath: "/theater/13/130201/3018/" },
+  "kino-cinema-shinjuku": { theaterPath: "/theater/13/130201/3322/" },
+  "human-trust-yurakucho": { theaterPath: "/theater/13/130102/3004/" },
+  "kadokawa-yurakucho": { theaterPath: "/theater/13/130102/3248/" },
+  "cine-switch-ginza": { theaterPath: "/theater/13/130101/3005/" },
+  "shin-bungeiza": { theaterPath: "/theater/13/130501/3055/" },
+  "cinema-rosa": { theaterPath: "/theater/13/130501/3052/" },
+  "pole-pole-higashi-nakano": { theaterPath: "/theater/13/130612/3292/" },
+  "stranger": { theaterPath: "/theater/13/130718/3319/" },
+  "meguro-cinema": { theaterPath: "/theater/13/130609/3069/" },
+  "waseda-shochiku": { theaterPath: "/theater/13/130611/3071/" },
+  "laputa-asagaya": { theaterPath: "/theater/13/130610/3070/" },
+  "uplink-kichijoji": { theaterPath: "/theater/13/130809/3285/" },
+} satisfies Record<CinemaSlugFor<"eiga">, EigaCinemaConfig>;
+
+function eigaCinemaConfig(cinemaSlug: string): EigaCinemaConfig {
+  const config = (
+    EIGA_CINEMA_CONFIGS as Partial<Record<string, EigaCinemaConfig>>
+  )[cinemaSlug];
+
+  if (!config) {
+    throw new Error(`eiga.com has no provider configuration for Cinema ${cinemaSlug}.`);
+  }
+
+  return config;
+}
+
 type EigaMovieDetail = {
   originalTitle: string | null;
   runtimeMinutes: number | null;
@@ -49,8 +98,9 @@ type RawEigaShowtime = Omit<Showtime, "end" | "languageLabel"> & {
 };
 
 export async function getPlanningDays(
-  config: EigaCinemaConfig,
+  cinemaSlug: string,
 ): Promise<PlanningDay[]> {
+  const config = eigaCinemaConfig(cinemaSlug);
   try {
     const sourceDays = await getCachedPlanningDays(config.theaterPath);
 
@@ -71,9 +121,10 @@ const getCachedPlanningDays = unstable_cache(
 );
 
 export async function getSchedule(
-  config: EigaCinemaConfig,
+  cinemaSlug: string,
   selectedDate: string,
 ): Promise<ScheduleResult> {
+  const config = eigaCinemaConfig(cinemaSlug);
   try {
     const schedule = await getCachedScheduleSnapshot(
       config.theaterPath,

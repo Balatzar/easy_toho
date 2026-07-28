@@ -1,16 +1,30 @@
 import type { Cinema } from "./cinemas";
-import { getCinemaConfig } from "./cinemas";
 import {
   type PlanningDay,
   type PlanningSelection,
   createPlanningWindow,
   resolvePlanningSelection as resolveSelection,
 } from "./planning-window";
-import type { ScheduleResult } from "./schedule-model";
+import type { ScheduleResult, ScheduleSourceId } from "./schedule-model";
 import * as eigaAdapter from "./eiga-adapter";
 import * as smtAdapter from "./smt-adapter";
 import * as tjoyAdapter from "./tjoy-adapter";
 import * as tohoAdapter from "./toho-adapter";
+
+type ScheduleSourceAdapter = {
+  getPlanningDays(cinemaSlug: string): Promise<PlanningDay[]>;
+  getSchedule(
+    cinemaSlug: string,
+    selectedDate: string,
+  ): Promise<ScheduleResult>;
+};
+
+const SCHEDULE_SOURCE_ADAPTERS = {
+  toho: tohoAdapter,
+  smt: smtAdapter,
+  tjoy: tjoyAdapter,
+  eiga: eigaAdapter,
+} satisfies Record<ScheduleSourceId, ScheduleSourceAdapter>;
 
 export {
   type LanguageRank,
@@ -34,34 +48,17 @@ export function resolvePlanningSelection(
 }
 
 export async function getPlanningDays(cinema: Cinema): Promise<PlanningDay[]> {
-  const config = getCinemaConfig(cinema);
-
-  switch (config.adapter) {
-    case "toho":
-      return tohoAdapter.getPlanningDays(config);
-    case "smt":
-      return smtAdapter.getPlanningDays(config);
-    case "tjoy":
-      return tjoyAdapter.getPlanningDays(config);
-    case "eiga":
-      return eigaAdapter.getPlanningDays(config);
-  }
+  return SCHEDULE_SOURCE_ADAPTERS[cinema.source.id].getPlanningDays(
+    cinema.slug,
+  );
 }
 
 export async function getSchedule(
   cinema: Cinema,
   selectedDate: string,
 ): Promise<ScheduleResult> {
-  const config = getCinemaConfig(cinema);
-
-  switch (config.adapter) {
-    case "toho":
-      return tohoAdapter.getSchedule(config, selectedDate);
-    case "smt":
-      return smtAdapter.getSchedule(config, selectedDate);
-    case "tjoy":
-      return tjoyAdapter.getSchedule(config, selectedDate);
-    case "eiga":
-      return eigaAdapter.getSchedule(config, selectedDate);
-  }
+  return SCHEDULE_SOURCE_ADAPTERS[cinema.source.id].getSchedule(
+    cinema.slug,
+    selectedDate,
+  );
 }

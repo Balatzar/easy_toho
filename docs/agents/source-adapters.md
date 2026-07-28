@@ -15,7 +15,7 @@ Use this when adding a new cinema schedule website or a new cinema from an exist
 
 ## Adapter boundary
 
-Each adapter returns the same app-level objects:
+Each adapter accepts a source-neutral Cinema slug and returns the same app-level objects:
 
 - `PlanningDay[]`
 - `ScheduleResult`
@@ -44,6 +44,13 @@ Keep provider-specific details inside the adapter:
 - source-specific availability/status codes
 - parsing quirks
 - source-specific date formats
+
+The shared Cinema catalogue owns stable product reference data: slug, name,
+area, coordinates, Schedule Source identity, and Cinema IMAX Capability. Each
+adapter owns a private, compile-time exhaustive map from its Cinema slugs to
+the provider identifiers needed for fetching. Do not put fields such as TOHO
+schedule codes, SMT theater codes, T-Joy site paths, or eiga.com theater paths
+back into `cinemas.ts` or the universal `Cinema` interface.
 
 Do not add source-specific fields to the universal model unless the UI or aggregators can use them for every source.
 
@@ -94,19 +101,25 @@ Do not trust provider movie ids for cross-source matching.
 ## Adding a cinema from an existing source
 
 1. Confirm the provider website and theater identifiers from the live source.
-2. Add the cinema to `CINEMA_CONFIG_REFERENCES` in `src/lib/cinemas.ts`.
-3. Keep `name` user-facing and source-clear, for example `Hibiya Toho` or `Shinjuku Piccadilly`.
-4. Set the private adapter config fields required by that adapter.
+2. Add the Cinema's stable reference data to `CINEMA_REFERENCES` in
+   `src/lib/cinemas.ts`.
+3. Keep `name` user-facing and source-clear, for example `Hibiya Toho` or
+   `Shinjuku Piccadilly`.
+4. Add the Cinema slug and provider identifiers to the private exhaustive map
+   in that Schedule Source adapter.
 5. Verify the single-cinema page for at least one date with real showtimes.
 6. Verify `/movies` if the cinema has English-watchable films for that date.
 
 ## Adding a new source
 
 1. Create `src/lib/<source>-adapter.ts`.
-2. Implement `getPlanningDays(config)` and `getSchedule(config, selectedDate)`.
+2. Implement `getPlanningDays(cinemaSlug)` and
+   `getSchedule(cinemaSlug, selectedDate)`.
 3. Return only universal model objects from `schedule-model.ts`.
-4. Add a private config type and source entry in `src/lib/cinemas.ts`.
-5. Add a case to `src/lib/schedules.ts`.
+4. Add the Schedule Source identity and source-neutral Cinema records in
+   `src/lib/cinemas.ts`; keep provider configuration private in the adapter.
+5. Register the adapter in `SCHEDULE_SOURCE_ADAPTERS` in
+   `src/lib/schedules.ts`.
 6. Build Movie Cards with `createMovieCard`; build Planning Days with
    `createPlanningWindow`; and reuse shared helpers from `schedule-model.ts` for
    source-neutral language, format, and past-showtime filtering where possible.
