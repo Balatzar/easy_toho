@@ -9,8 +9,9 @@ Use this when adding a new cinema schedule website or a new cinema from an exist
 - `src/lib/planning-window.ts` for Planning Window and Selected Day policy.
 - `src/lib/schedule-model.ts` for the universal object contract.
 - `src/lib/schedules.ts` for the adapter facade.
-- `src/lib/toho-adapter.ts`, `src/lib/smt-adapter.ts`, and
-  `src/lib/tjoy-adapter.ts` as implementation examples.
+- `src/lib/toho-adapter.ts`, `src/lib/smt-adapter.ts`,
+  `src/lib/smt-adapter-core.ts`, and `src/lib/tjoy-adapter.ts` as
+  implementation examples.
 - The relevant Next.js docs under `node_modules/next/dist/docs/` before changing caching or data-fetching behavior.
 
 ## Adapter boundary
@@ -50,6 +51,15 @@ Keep provider-specific details inside the adapter:
 - source-specific availability/status codes
 - parsing quirks
 - source-specific date formats
+
+The SMT adapter has a provider-local internal seam for dependencies that
+genuinely vary between live use and captured-fixture verification: HTTP, the
+Next cache adapter, and the clock. `smt-adapter.ts` assembles the live runtime;
+`smt-adapter-core.ts` keeps provider configuration, URL construction, parsing,
+fallback policy, and universal object construction behind the unchanged
+`getPlanningDays` / `getSchedule` interface. Fixture tests supply a second
+runtime adapter and exercise those same two methods. Do not export provider
+parsers or add fixture-only parameters to the Schedule Source interface.
 
 The shared Cinema catalogue owns stable product reference data: slug, name,
 area, coordinates, Schedule Source identity, and Cinema IMAX Capability. Each
