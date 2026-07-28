@@ -1,15 +1,15 @@
 import { TOKYO_CINEMAS, type Cinema } from "./cinemas";
 import {
-  type MovieCard,
   type Showtime,
   isImaxScreening,
 } from "./schedules";
-import { sameMovieIdentity, timeToMinutes } from "./schedule-model";
+import { timeToMinutes } from "./schedule-model";
 import {
   type CinemaScheduleFailure,
   type LoadedCinemaSchedule,
   getCinemaSchedules,
 } from "./schedule-aggregate";
+import { groupMovieIdentities } from "./movie-identity-groups";
 
 export type CinemaStat = {
   cinema: Cinema;
@@ -52,10 +52,6 @@ export type CinemaStatsResult = {
   failedCinemas: CinemaScheduleFailure[];
 };
 
-type MovieAccumulator = Omit<MovieStat, "cinemaCount"> & {
-  cinemaSlugs: Set<string>;
-};
-
 const PREMIUM_FORMATS = new Set([
   "4DX",
   "3D",
@@ -90,7 +86,11 @@ function aggregateCinemaStats(
   schedules: LoadedCinemaSchedule[],
   failedCinemas: CinemaScheduleFailure[],
 ): CinemaStatsResult {
-  const movies: MovieAccumulator[] = [];
+  const movies = groupMovieIdentities(
+    schedules.flatMap(({ cinema, cards }) =>
+      cards.map((card) => ({ cinema, card })),
+    ),
+  );
   const formatCounts = new Map<string, number>();
   const timeCounts = new Map(TIME_BUCKETS.map((bucket) => [bucket.label, 0]));
   let showtimeCount = 0;
@@ -109,8 +109,6 @@ function aggregateCinemaStats(
       premiumShowtimeCount += showtimes.filter(isPremiumShowtime).length;
 
       for (const card of schedule.cards) {
-        addMovieStat(movies, card, schedule.cinema.slug);
-
         for (const showtime of card.showtimes) {
           addFormatStats(formatCounts, showtime);
           addTimeStat(timeCounts, showtime);
@@ -149,9 +147,18 @@ function aggregateCinemaStats(
     peakTimeLabel: peakBucket && peakBucket.count > 0 ? peakBucket.label : null,
     cinemas,
     movies: movies
-      .map(({ cinemaSlugs, ...movie }) => ({
-        ...movie,
-        cinemaCount: cinemaSlugs.size,
+      .map((movie) => ({
+        id: movie.id,
+        title: movie.title,
+        runtimeMinutes: movie.runtimeMinutes,
+        rawEnglishLabels: movie.rawEnglishLabels,
+        cinemaCount: new Set(
+          movie.members.map(({ cinema }) => cinema.slug),
+        ).size,
+        showtimeCount: movie.members.reduce(
+          (count, { card }) => count + card.showtimes.length,
+          0,
+        ),
       }))
       .sort((a, b) => {
         const cinemas = b.cinemaCount - a.cinemaCount;
@@ -165,31 +172,6 @@ function aggregateCinemaStats(
     timeBuckets,
     failedCinemas,
   };
-}
-
-function addMovieStat(
-  movies: MovieAccumulator[],
-  card: MovieCard,
-  cinemaSlug: string,
-): void {
-  const movie = movies.find((candidate) => sameMovieIdentity(candidate, card));
-
-  if (movie) {
-    movie.cinemaSlugs.add(cinemaSlug);
-    movie.showtimeCount += card.showtimes.length;
-    if (card.title.length < movie.title.length) movie.title = card.title;
-    movie.runtimeMinutes ??= card.runtimeMinutes;
-    return;
-  }
-
-  movies.push({
-    id: card.id,
-    title: card.title,
-    runtimeMinutes: card.runtimeMinutes,
-    rawEnglishLabels: card.rawEnglishLabels,
-    cinemaSlugs: new Set([cinemaSlug]),
-    showtimeCount: card.showtimes.length,
-  });
 }
 
 function addFormatStats(
