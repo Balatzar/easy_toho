@@ -1,0 +1,97 @@
+{
+  "status": "0",
+  "data": [
+    {
+      "showDay": { "date": "20260804" },
+      "list": [
+        {
+          "code": "081",
+          "name": "ＴＯＨＯシネマズ日比谷",
+          "list": [
+            {
+              "code": "029084",
+              "mcode": "028679",
+              "ename": "SPIDER-MAN: BRAND NEW DAY / SUB IMAXLASER",
+              "name": "スパイダーマン：ブランド・ニュー・デイ（ＩＭＡＸレーザー・字幕版）",
+              "hours": 145,
+              "ratingCd": "",
+              "thumbnail": "",
+              "list": [
+                {
+                  "code": "44",
+                  "ename": "SCREEN4",
+                  "name": "スクリーン４",
+                  "iconNm1": "",
+                  "iconNm2": "IMAXレーザー",
+                  "iconNm3": "",
+                  "facilities": [],
+                  "list": [
+                    { "showingStart": "8:50", "showingEnd": "11:35", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "G" }, "code": 1 },
+                    { "showingStart": "14:35", "showingEnd": "17:20", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "B" }, "code": 4 },
+                    { "showingStart": "20:50", "showingEnd": "23:35", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "A" }, "code": 7 },
+                    { "showingStart": "", "showingEnd": "", "eventIcon": "", "unsoldSeatInfo": null, "code": 0 }
+                  ]
+                }
+              ]
+            },
+            {
+              "code": "029087",
+              "mcode": "028679",
+              "ename": "SPIDER-MAN: BRAND NEW DAY / SUB DOLBY-ATMOS",
+              "name": "スパイダーマン：ブランド・ニュー・デイ（Ｄｏｌｂｙ－ＡＴＭＯＳ・字幕版）",
+              "hours": 145,
+              "ratingCd": "",
+              "thumbnail": "",
+              "list": [
+                {
+                  "code": "45",
+                  "ename": "SCREEN5",
+                  "name": "スクリーン５",
+                  "iconNm1": "",
+                  "iconNm2": "",
+                  "iconNm3": "",
+                  "facilities": [],
+                  "list": [
+                    { "showingStart": "12:30", "showingEnd": "15:15", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "A" }, "code": 3 },
+                    { "showingStart": "18:25", "showingEnd": "21:10", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "A" }, "code": 6 }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "041",
+          "name": "ＴＯＨＯシネマズシャンテ",
+          "list": [
+            {
+              "code": "028801",
+              "mcode": "028801",
+              "ename": "THE PRESIDENTS CAKE / SUB",
+              "name": "大統領のケーキ（字幕版）",
+              "hours": 105,
+              "ratingCd": "01",
+              "thumbnail": "",
+              "list": [
+                {
+                  "code": "02",
+                  "ename": "SCREEN2",
+                  "name": "スクリーン２",
+                  "iconNm1": "",
+                  "iconNm2": "",
+                  "iconNm3": "",
+                  "facilities": [],
+                  "list": [
+                    { "showingStart": "11:50", "showingEnd": "13:45", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "A" }, "code": 2 },
+                    { "showingStart": "14:10", "showingEnd": "16:05", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "A" }, "code": 4 },
+                    { "showingStart": "19:00", "showingEnd": "20:55", "eventIcon": "", "unsoldSeatInfo": { "unsoldSeatStatus": "A" }, "code": 6 }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "status": "0",
+  "data": [
+    { "date": "20260804", "dayOfWeek": 0, "selectable": "1" },
+    { "date": "20260805", "dayOfWeek": 1, "selectable": "1" },
+    { "date": "20260806", "dayOfWeek": 2, "selectable": "1" },
+    { "date": "20260807", "dayOfWeek": 3, "selectable": "1" },
+    { "date": "20260808", "dayOfWeek": 4, "selectable": "1" },
+    { "date": "20260809", "dayOfWeek": 5, "selectable": "1" },
+    { "date": "20260810", "dayOfWeek": 6, "selectable": "1" },
+    { "date": "20260811", "dayOfWeek": 0, "selectable": "1" },
+    { "date": "20260812", "dayOfWeek": 1, "selectable": "1" },
+    { "date": "20260813", "dayOfWeek": 2, "selectable": "1" }
+  ]
+}

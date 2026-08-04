@@ -61,6 +61,18 @@ fallback policy, and universal object construction behind the unchanged
 runtime adapter and exercise those same two methods. Do not export provider
 parsers or add fixture-only parameters to the Schedule Source interface.
 
+The TOHO adapter follows the same provider-local shape, while keeping its
+different transport needs private. `toho-adapter-core.ts` owns TOHO schedule
+JSON parsing, TOHO Movie Group construction, Shared Schedule Code Cinema
+selection, Movie Artwork HTML fan-out and fallback, URL construction, and
+universal object construction. Its internal runtime seam varies JSON loading,
+optional artwork HTML loading, the Next cache adapter, and the clock;
+`toho-adapter.ts` supplies the live runtime and captured fixtures supply the
+second adapter. Keep the clock responsible for TOHO's `_dc` request value as
+well as Planning Window, Schedule Snapshot, failure, and past-showtime times.
+Do not generalize the SMT and TOHO runtime interfaces: their Schedule Source
+transports have different required and optional failure semantics.
+
 The shared Cinema catalogue owns stable product reference data: slug, name,
 area, coordinates, Schedule Source identity, and Cinema IMAX Capability. Each
 adapter owns a private, compile-time exhaustive map from its Cinema slugs to
