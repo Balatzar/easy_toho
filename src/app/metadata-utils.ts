@@ -4,7 +4,7 @@ export const siteName = "Japan Movie Times";
 export const siteDescription =
   "English-first cinema showtimes in Tokyo and Kansai. Compare cinemas, movies, IMAX formats, languages, and seat availability.";
 export const socialImageAlt =
-  "Japan Movie Times: movie times made easy, with English-first showtimes in Tokyo and Kansai.";
+  "Japan Movie Times preview with the red JMT monogram and English-first showtimes in Tokyo and Kansai.";
 
 export function getMetadataBase() {
   const url =
