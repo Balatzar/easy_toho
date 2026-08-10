@@ -1,11 +1,11 @@
-# Tokyo Movie Times
+# Japan Movie Times
 
-Tokyo Movie Times helps English-speaking moviegoers understand cinema screening options in Tokyo without navigating Japanese cinema websites.
+Japan Movie Times helps English-speaking moviegoers understand cinema screening options in supported Japanese Regions without navigating Japanese cinema websites. The supported Regions are Tokyo and Kansai; Kansai contains Osaka, Kyoto, and Hyogo prefectures.
 
 ## Language
 
 **Cinema Screening**:
-A scheduled public showing at a Cinema in Tokyo, regardless of the film's producer, distributor, or Schedule Source.
+A scheduled public showing at a Cinema in a supported Region, regardless of the film's producer, distributor, or Schedule Source.
 _Avoid_: TOHO movie
 
 **Cinema**:
@@ -13,7 +13,7 @@ A specific movie venue where screenings take place, such as TOHO Cinemas Shinjuk
 _Avoid_: Location, theater
 
 **Cinema Map**:
-A geographic map of Tokyo Cinemas used to understand where Cinemas are in Tokyo and choose a Cinema on the Selected Day.
+A geographic map of the selected Region's Cinemas used to understand where Cinemas are and choose a Cinema on the Selected Day.
 _Avoid_: Movie map, location list
 
 **Schedule Source**:
@@ -28,9 +28,13 @@ _Avoid_: Combined cinema, merged venue
 A single user-facing Cinema whose screenings are listed under one Cinema but whose auditoriums or public entrances span multiple nearby buildings, such as Kinshicho Toho.
 _Avoid_: Split cinema, duplicate cinema
 
-**Tokyo Cinema**:
-A Cinema whose official address is in Tokyo prefecture.
-_Avoid_: Tokyo location, central Tokyo cinema
+**Region**:
+A product-supported geographic catalogue used to scope Cinemas and their schedules. Tokyo is one Region; Kansai is one Region spanning Osaka, Kyoto, and Hyogo prefectures.
+_Avoid_: Area, Schedule Source
+
+**Region Cinema**:
+A Cinema whose official address is inside the selected Region.
+_Avoid_: Location, nearby Cinema
 
 **Cinema IMAX Capability**:
 A static Cinema-level reference label indicating whether the Cinema has an IMAX or IMAX Laser auditorium. It does not guarantee the selected Movie has an IMAX Published Showtime that day.
@@ -49,7 +53,7 @@ A film that has at least one Cinema Screening.
 _Avoid_: Title
 
 **Japan Release**:
-An announced Japanese theatrical release or streaming start for a film on a calendar date, independently of whether a Tokyo Cinema currently publishes a Cinema Screening for it.
+An announced Japanese theatrical release or streaming start for a film on a calendar date, independently of whether a Region Cinema currently publishes a Cinema Screening for it.
 _Avoid_: Movie, Cinema Screening
 
 **Release Calendar**:
@@ -65,7 +69,7 @@ The Agenda filter that keeps Japan Releases produced in an English-language coun
 _Avoid_: English-Watchable Movie, English-Watchable Screening
 
 **Movie Identity**:
-The Tokyo Movie Times concept used to merge source-local movie records when different Schedule Sources appear to describe the same Movie. Screening variants such as subtitled, dubbed, premium-format, or special-event rows belong to one Movie Identity when the base film can be identified confidently.
+The Japan Movie Times concept used to merge source-local movie records when different Schedule Sources appear to describe the same Movie. Screening variants such as subtitled, dubbed, premium-format, or special-event rows belong to one Movie Identity when the base film can be identified confidently.
 _Avoid_: Source movie code, canonical database ID
 
 **TOHO Movie Group**:
@@ -117,7 +121,7 @@ The Schedule Source data for one Cinema and Selected Day, fresh enough for plann
 _Avoid_: Live schedule, real-time schedule
 
 **Movie Projection List**:
-The complete set of Published Showtimes for one Movie on a Selected Day across Tokyo Cinemas, including both English-Watchable Screenings and Japanese-Language Screenings.
+The complete set of Published Showtimes for one Movie on a Selected Day across the selected Region's Cinemas, including both English-Watchable Screenings and Japanese-Language Screenings.
 _Avoid_: Available projections, English-only projections
 
 **Partial Schedule Result**:
@@ -125,7 +129,7 @@ A cross-Cinema schedule result that includes successfully fetched Cinema schedul
 _Avoid_: Failed search, unreliable result
 
 **Showtime Availability**:
-The sales state for a Published Showtime, such as available, limited, sold out, not selling, or unknown. Tokyo Movie Times can compare it through source-neutral categories, but the reader-facing label should preserve the Schedule Source's own availability wording or marker for that Cinema.
+The sales state for a Published Showtime, such as available, limited, sold out, not selling, or unknown. Japan Movie Times can compare it through source-neutral categories, but the reader-facing label should preserve the Schedule Source's own availability wording or marker for that Cinema.
 _Avoid_: Seat count, TOHO seat status
 
 **Language Presentation**:
@@ -137,11 +141,11 @@ A Cinema Screening whose Language Presentation indicates original English audio 
 _Avoid_: English movie, foreign movie
 
 **English-Watchable Movie**:
-A Movie that has at least one English-Watchable Screening on the Selected Day at any Tokyo Cinema.
+A Movie that has at least one English-Watchable Screening on the Selected Day at any Cinema in the selected Region.
 _Avoid_: Available in English movie, English title
 
 **IMAX-Available Movie**:
-A Movie that has at least one IMAX Screening on the Selected Day at any Tokyo Cinema.
+A Movie that has at least one IMAX Screening on the Selected Day at any Cinema in the selected Region.
 _Avoid_: IMAX movie, movie in an IMAX-capable Cinema
 
 **Japanese-Language Screening**:

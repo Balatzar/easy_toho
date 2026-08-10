@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import {
   type Cinema,
-  DEFAULT_CINEMA_SLUG,
-  TOKYO_CINEMAS,
   getCinemaBySlug,
+  getRegionContext,
+  type RegionId,
 } from "@/lib/cinemas";
 import {
   type MovieCard,
@@ -12,7 +12,7 @@ import {
   getSchedule,
   resolvePlanningSelection,
 } from "@/lib/schedules";
-import { movieHref, plannerHref } from "@/lib/routes";
+import { routesFor } from "@/lib/routes";
 import { BrandHeader } from "./brand";
 import { CinemaMapLink } from "./cinema-map-link";
 import { CinemaSelector } from "./cinema-selector";
@@ -23,9 +23,11 @@ import {
   ShowtimeRows,
 } from "./movies/components";
 import { PendingLink } from "./pending-link";
+import { RegionSwitcher } from "./region-switcher";
 import { SectionNav } from "./section-nav";
 
 type SearchParams = Promise<{
+  region?: string | string[];
   cinema?: string | string[];
   date?: string | string[];
 }>;
@@ -36,25 +38,35 @@ export default async function Home({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const cinemaSlug = firstParam(params.cinema) ?? DEFAULT_CINEMA_SLUG;
-  const selectedCinema = getCinemaBySlug(cinemaSlug);
+  const context = getRegionContext(params.region);
+  const selectedCinema = getCinemaBySlug(
+    firstParam(params.cinema),
+    context.region.id,
+  );
   const { days, selectedDate, selectedDay } = resolvePlanningSelection(
     params.date,
     await getPlanningDays(selectedCinema),
   );
-  const scheduleKey = `${selectedCinema.slug}-${selectedDate}`;
+  const routes = routesFor(context.region.id);
+  const scheduleKey = `${context.region.id}-${selectedCinema.slug}-${selectedDate}`;
 
   return (
     <main className="min-h-screen bg-[#fbfaf7] text-stone-950">
       <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <header className="flex flex-col gap-4 rounded-md border border-stone-200 bg-white px-4 py-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-          <BrandHeader title="Tokyo cinema showtimes" />
+          <BrandHeader title={`${context.region.name} cinema showtimes`} />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <RegionSwitcher
+              activeRegionId={context.region.id}
+              section="cinemas"
+              selectedDate={selectedDate}
+            />
             <p className="text-sm font-medium text-stone-500">
               Showtimes are in JST
             </p>
             <SectionNav
               active="cinemas"
+              regionId={context.region.id}
               cinemaSlug={selectedCinema.slug}
               selectedDate={selectedDate}
             />
@@ -64,13 +76,15 @@ export default async function Home({
         <DateTabs
           days={days}
           selectedDate={selectedDate}
-          hrefForDate={(date) => plannerHref(selectedCinema.slug, date)}
+          hrefForDate={(date) => routes.planner(selectedCinema.slug, date)}
         />
 
         <div className="grid gap-4 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-4 lg:self-start">
             <CinemaSelector
-              cinemas={TOKYO_CINEMAS}
+              cinemas={context.cinemas}
+              regionId={context.region.id}
+              regionName={context.region.name}
               selectedCinemaSlug={selectedCinema.slug}
               selectedDate={selectedDate}
             />
@@ -139,6 +153,7 @@ async function ScheduleSection({
         <ErrorState
           error={schedule.error}
           cinemaSlug={selectedCinema.slug}
+          regionId={selectedCinema.regionId}
           selectedDate={selectedDate}
         />
       )}
@@ -330,6 +345,7 @@ function MovieCardView({
   cinema: Cinema;
   selectedDate: string;
 }) {
+  const routes = routesFor(cinema.regionId);
   const englishShowtimes = card.showtimes.filter(
     (showtime) => showtime.language === "english",
   );
@@ -343,7 +359,7 @@ function MovieCardView({
   return (
     <article className="grid grid-cols-[96px_minmax(0,1fr)] overflow-hidden rounded-md border border-stone-200 bg-white shadow-sm transition-colors hover:border-stone-400 sm:grid-cols-[112px_minmax(0,1fr)] lg:grid-cols-[128px_minmax(240px,0.9fr)_minmax(360px,1.35fr)]">
       <PendingLink
-        href={movieHref(card.id, selectedDate)}
+        href={routes.movie(card.id, selectedDate)}
         className="block p-3 transition-opacity hover:opacity-90"
       >
         <div
@@ -370,7 +386,7 @@ function MovieCardView({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <PendingLink
-                href={movieHref(card.id, selectedDate)}
+                href={routes.movie(card.id, selectedDate)}
                 className="min-w-0 hover:underline"
               >
                 <h2 className="break-words text-xl font-semibold leading-tight tracking-normal text-stone-950">
@@ -438,10 +454,12 @@ function ImaxBadge({
 function ErrorState({
   error,
   cinemaSlug,
+  regionId,
   selectedDate,
 }: {
   error: string;
   cinemaSlug: string;
+  regionId: RegionId;
   selectedDate: string;
 }) {
   return (
@@ -451,7 +469,7 @@ function ErrorState({
       </h2>
       <p className="mt-2 text-sm text-red-900">{error}</p>
       <PendingLink
-        href={plannerHref(cinemaSlug, selectedDate)}
+        href={routesFor(regionId).planner(cinemaSlug, selectedDate)}
         className="mt-4 inline-flex rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-900 hover:bg-red-100"
       >
         Retry

@@ -1,4 +1,4 @@
-import { TOKYO_CINEMAS, type Cinema } from "./cinemas";
+import type { Cinema } from "./cinemas";
 import {
   type PlanningDay,
   type PlanningSelection,
@@ -84,7 +84,7 @@ export async function getSchedule(
 
 export async function getCinemaSchedules(
   selectedDate: string,
-  cinemas: Cinema[] = TOKYO_CINEMAS,
+  cinemas: Cinema[],
 ): Promise<MultiCinemaScheduleResult> {
   const results = await Promise.all(
     cinemas.map(async (cinema) => {

@@ -41,7 +41,7 @@ export function CinemaMapLink({ cinema, className }: CinemaMapLinkProps) {
 
 function googleMapsCinemaHref(cinema: Cinema): string {
   const { lat, lng } = cinema.coordinates;
-  const query = `${cinema.name} ${cinema.area} Tokyo ${lat},${lng}`;
+  const query = `${cinema.name} ${cinema.area} ${cinema.prefecture} ${lat},${lng}`;
 
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }

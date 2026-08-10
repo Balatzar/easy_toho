@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DEFAULT_CINEMA_SLUG } from "@/lib/cinemas";
+import {
+  getRegionContext,
+  type Cinema,
+} from "@/lib/cinemas";
 import { getMovieProjectionList } from "@/lib/schedule-aggregate";
-import { movieHref } from "@/lib/routes";
+import { routesFor } from "@/lib/routes";
 import {
   type PlanningDay,
   resolvePlanningSelection,
@@ -16,11 +19,12 @@ import {
 import { BrandHeader } from "../../brand";
 import { CinemaMapLink } from "../../cinema-map-link";
 import { createPageMetadata } from "../../metadata-utils";
+import { RegionSwitcher } from "../../region-switcher";
 import { SectionNav } from "../../section-nav";
 
 export const metadata: Metadata = createPageMetadata({
   title: "Movie Projections",
-  description: "Cinema projections for one movie across Tokyo.",
+  description: "Cinema projections for one movie across supported regions in Japan.",
 });
 
 type MovieParams = Promise<{
@@ -29,6 +33,7 @@ type MovieParams = Promise<{
 
 type SearchParams = Promise<{
   date?: string | string[];
+  region?: string | string[];
 }>;
 
 export default async function MoviePage({
@@ -42,6 +47,8 @@ export default async function MoviePage({
   const { days, selectedDate, selectedDay } = resolvePlanningSelection(
     query.date,
   );
+  const context = getRegionContext(firstParam(query.region));
+  const routes = routesFor(context.region.id);
 
   return (
     <main className="min-h-screen bg-[#fbfaf7] text-stone-950">
@@ -49,12 +56,19 @@ export default async function MoviePage({
         <header className="flex flex-col gap-4 rounded-md border border-stone-200 bg-white px-4 py-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <BrandHeader title="Movie projections" />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <RegionSwitcher
+              activeRegionId={context.region.id}
+              section="movie"
+              selectedDate={selectedDate}
+              movieId={movieId}
+            />
             <p className="text-sm font-medium text-stone-500">
               Showtimes are in JST
             </p>
             <SectionNav
               active="movies"
-              cinemaSlug={DEFAULT_CINEMA_SLUG}
+              regionId={context.region.id}
+              cinemaSlug={context.defaultCinema.slug}
               selectedDate={selectedDate}
             />
           </div>
@@ -63,11 +77,11 @@ export default async function MoviePage({
         <DateTabs
           days={days}
           selectedDate={selectedDate}
-          hrefForDate={(date) => movieHref(movieId, date)}
+          hrefForDate={(date) => routes.movie(movieId, date)}
         />
 
         <Suspense
-          key={`${movieId}-${selectedDate}`}
+          key={`${context.region.id}-${movieId}-${selectedDate}`}
           fallback={
             <ProjectionLoadingState
               selectedDay={selectedDay}
@@ -79,6 +93,8 @@ export default async function MoviePage({
             movieId={movieId}
             selectedDay={selectedDay}
             selectedDate={selectedDate}
+            cinemas={context.cinemas}
+            regionName={context.region.name}
           />
         </Suspense>
       </div>
@@ -90,12 +106,16 @@ async function MovieProjectionSection({
   movieId,
   selectedDay,
   selectedDate,
+  cinemas,
+  regionName,
 }: {
   movieId: string;
   selectedDay: PlanningDay | undefined;
   selectedDate: string;
+  cinemas: Cinema[];
+  regionName: string;
 }) {
-  const result = await getMovieProjectionList(movieId, selectedDate);
+  const result = await getMovieProjectionList(movieId, selectedDate, cinemas);
 
   if (!result.movie) {
     return (
@@ -106,7 +126,8 @@ async function MovieProjectionSection({
             No projections found
           </h2>
           <p className="mt-2 text-sm text-stone-600">
-            No cinema schedule returned this movie for the selected day.
+            No {regionName} cinema schedule returned this movie for the selected
+            day.
           </p>
         </div>
       </section>
@@ -175,6 +196,10 @@ async function MovieProjectionSection({
       </div>
     </section>
   );
+}
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 function ProjectionLoadingState({

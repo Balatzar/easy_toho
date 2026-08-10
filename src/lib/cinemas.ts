@@ -4,6 +4,8 @@ export type Cinema = {
   slug: string;
   name: string;
   area: string;
+  prefecture: Prefecture;
+  regionId: RegionId;
   coordinates: {
     lat: number;
     lng: number;
@@ -12,7 +14,23 @@ export type Cinema = {
   source: ScheduleSource;
 };
 
-type CinemaReference = Omit<Cinema, "source"> & {
+export type RegionId = "tokyo" | "kansai";
+
+export type Prefecture = "Tokyo" | "Osaka" | "Kyoto" | "Hyogo";
+
+export type Region = {
+  id: RegionId;
+  name: string;
+};
+
+export type RegionContext = {
+  region: Region;
+  cinemas: Cinema[];
+  defaultCinema: Cinema;
+  imaxCapableCinemas: Cinema[];
+};
+
+type CinemaReference = Omit<Cinema, "source" | "regionId" | "prefecture"> & {
   sourceId: ScheduleSourceId;
 };
 
@@ -23,9 +41,17 @@ const SCHEDULE_SOURCES = {
   eiga: { id: "eiga", name: "eiga.com" },
 } satisfies Record<ScheduleSourceId, ScheduleSource>;
 
-export const DEFAULT_CINEMA_SLUG = "ikebukuro";
+const REGIONS = {
+  tokyo: { id: "tokyo", name: "Tokyo" },
+  kansai: { id: "kansai", name: "Kansai" },
+} satisfies Record<RegionId, Region>;
 
-const CINEMA_REFERENCES = [
+export const SUPPORTED_REGION_IDS = ["tokyo", "kansai"] as const;
+export const DEFAULT_REGION_ID: RegionId = "tokyo";
+export const DEFAULT_CINEMA_SLUG = "ikebukuro";
+export const DEFAULT_KANSAI_CINEMA_SLUG = "t-joy-umeda";
+
+const TOKYO_CINEMA_REFERENCES = [
   {
     slug: "hibiya",
     name: "Hibiya Toho",
@@ -420,14 +446,359 @@ const CINEMA_REFERENCES = [
   },
 ] as const satisfies readonly CinemaReference[];
 
+type KansaiCinemaReference = CinemaReference & {
+  prefecture: Exclude<Prefecture, "Tokyo">;
+};
+
+const KANSAI_CINEMA_REFERENCES = [
+  {
+    slug: "umeda-toho",
+    name: "Umeda Toho",
+    area: "Umeda",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.7034245, lng: 135.500214 },
+    imax: null,
+    sourceId: "toho",
+  },
+  {
+    slug: "namba-toho",
+    name: "Namba Toho",
+    area: "Namba",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.665826, lng: 135.5021265 },
+    imax: "imax",
+    sourceId: "toho",
+  },
+  {
+    slug: "senboku-toho",
+    name: "Senboku Toho",
+    area: "Senboku",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.479447, lng: 135.500184 },
+    imax: null,
+    sourceId: "toho",
+  },
+  {
+    slug: "otori-toho",
+    name: "Otori Toho",
+    area: "Otori",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.524639, lng: 135.459306 },
+    imax: null,
+    sourceId: "toho",
+  },
+  {
+    slug: "kuzuha-mall-toho",
+    name: "Kuzuha Mall Toho",
+    area: "Kuzuha",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.860102, lng: 135.677486 },
+    imax: null,
+    sourceId: "toho",
+  },
+  {
+    slug: "seven-park-amami-toho",
+    name: "Seven Park Amami Toho",
+    area: "Amami",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.592347, lng: 135.542296 },
+    imax: null,
+    sourceId: "toho",
+  },
+  {
+    slug: "lalaport-kadoma-toho",
+    name: "LaLaport Kadoma Toho",
+    area: "Kadoma",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.729394, lng: 135.585584 },
+    imax: null,
+    sourceId: "toho",
+  },
+  {
+    slug: "movix-yao",
+    name: "MOVIX Yao",
+    area: "Yao",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.632476, lng: 135.606063 },
+    imax: null,
+    sourceId: "smt",
+  },
+  {
+    slug: "t-joy-umeda",
+    name: "T-Joy Umeda",
+    area: "Umeda",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.700614, lng: 135.498518 },
+    imax: null,
+    sourceId: "tjoy",
+  },
+  {
+    slug: "osaka-station-city-cinema",
+    name: "Osaka Station City Cinema",
+    area: "Umeda",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.703253, lng: 135.496257 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "namba-parks-cinema",
+    name: "Namba Parks Cinema",
+    area: "Namba",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.661791, lng: 135.501799 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "109-osaka-expocity",
+    name: "109 Cinemas Osaka Expocity",
+    area: "Expocity",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.8048, lng: 135.535655 },
+    imax: "imaxLaser",
+    sourceId: "eiga",
+  },
+  {
+    slug: "theatre-umeda",
+    name: "Theatre Umeda",
+    area: "Umeda",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.705286, lng: 135.490566 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "kino-cinema-shinsaibashi",
+    name: "kino cinema Shinsaibashi",
+    area: "Shinsaibashi",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.672424, lng: 135.498797 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "cine-nouveau",
+    name: "Cine Nouveau",
+    area: "Kujo",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.674305, lng: 135.47542 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "cine-nouveau-x",
+    name: "Cine Nouveau X",
+    area: "Kujo",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.674294, lng: 135.475418 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "seventh-art-theater",
+    name: "7th Art Theater",
+    area: "Juso",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.718901, lng: 135.480564 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "theater-seven",
+    name: "Theater Seven",
+    area: "Juso",
+    prefecture: "Osaka",
+    coordinates: { lat: 34.718901, lng: 135.480564 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "nijo-toho",
+    name: "Nijo Toho",
+    area: "Nijo",
+    prefecture: "Kyoto",
+    coordinates: { lat: 35.009518, lng: 135.741102 },
+    imax: "imaxLaser",
+    sourceId: "toho",
+  },
+  {
+    slug: "movix-kyoto",
+    name: "MOVIX Kyoto",
+    area: "Kawaramachi",
+    prefecture: "Kyoto",
+    coordinates: { lat: 35.008228, lng: 135.767735 },
+    imax: null,
+    sourceId: "smt",
+  },
+  {
+    slug: "t-joy-kyoto",
+    name: "T-Joy Kyoto",
+    area: "Kyoto Station",
+    prefecture: "Kyoto",
+    coordinates: { lat: 34.98268, lng: 135.754597 },
+    imax: null,
+    sourceId: "tjoy",
+  },
+  {
+    slug: "kyoto-cinema",
+    name: "Kyoto Cinema",
+    area: "Karasuma",
+    prefecture: "Kyoto",
+    coordinates: { lat: 35.003123, lng: 135.759147 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "uplink-kyoto",
+    name: "Uplink Kyoto",
+    area: "Karasuma Oike",
+    prefecture: "Kyoto",
+    coordinates: { lat: 35.009553, lng: 135.760194 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "demachiza",
+    name: "Demachiza",
+    area: "Demachiyanagi",
+    prefecture: "Kyoto",
+    coordinates: { lat: 35.030223, lng: 135.769009 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "aeon-cinema-kyoto-katsuragawa",
+    name: "AEON Cinema Kyoto Katsuragawa",
+    area: "Katsuragawa",
+    prefecture: "Kyoto",
+    coordinates: { lat: 34.963521, lng: 135.707944 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "nishinomiya-os-toho",
+    name: "Nishinomiya OS Toho",
+    area: "Nishinomiya",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.743715, lng: 135.359949 },
+    imax: "imaxLaser",
+    sourceId: "toho",
+  },
+  {
+    slug: "itami-toho",
+    name: "Itami Toho",
+    area: "Itami",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.781448, lng: 135.423889 },
+    imax: null,
+    sourceId: "toho",
+  },
+  {
+    slug: "movix-amagasaki",
+    name: "MOVIX Amagasaki",
+    area: "Amagasaki",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.733562, lng: 135.431487 },
+    imax: null,
+    sourceId: "smt",
+  },
+  {
+    slug: "109-hat-kobe",
+    name: "109 Cinemas HAT Kobe",
+    area: "HAT Kobe",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.699326, lng: 135.214381 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "os-cinemas-mint-kobe",
+    name: "OS Cinemas Mint Kobe",
+    area: "Sannomiya",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.694496, lng: 135.196064 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "kino-cinema-kobe-kokusai",
+    name: "kino cinema Kobe Kokusai",
+    area: "Sannomiya",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.692137, lng: 135.195814 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "os-cinemas-kobe-harborland",
+    name: "OS Cinemas Kobe Harborland",
+    area: "Harborland",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.679382, lng: 135.182648 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "cine-libre-kobe",
+    name: "Cine Libre Kobe",
+    area: "Motomachi",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.689435, lng: 135.192381 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "motomachi-eigakan",
+    name: "Motomachi Eigakan",
+    area: "Motomachi",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.686665, lng: 135.183903 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "tsukaguchi-sun-sun-theater",
+    name: "Tsukaguchi Sun Sun Theater",
+    area: "Tsukaguchi",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.752343, lng: 135.416427 },
+    imax: null,
+    sourceId: "eiga",
+  },
+  {
+    slug: "earth-cinemas-himeji",
+    name: "Earth Cinemas Himeji",
+    area: "Himeji",
+    prefecture: "Hyogo",
+    coordinates: { lat: 34.827224, lng: 134.693805 },
+    imax: "imax",
+    sourceId: "eiga",
+  },
+] as const satisfies readonly KansaiCinemaReference[];
+
+type AnyCinemaReference =
+  | (typeof TOKYO_CINEMA_REFERENCES)[number]
+  | (typeof KANSAI_CINEMA_REFERENCES)[number];
+
 export type CinemaSlugFor<SourceId extends ScheduleSourceId> = Extract<
-  (typeof CINEMA_REFERENCES)[number],
+  AnyCinemaReference,
   { sourceId: SourceId }
 >["slug"];
 
-export const TOKYO_CINEMAS: Cinema[] = CINEMA_REFERENCES.map(
+export const TOKYO_CINEMAS: Cinema[] = TOKYO_CINEMA_REFERENCES.map(
   ({ sourceId, ...cinema }) => ({
     ...cinema,
+    prefecture: "Tokyo",
+    regionId: "tokyo",
+    source: SCHEDULE_SOURCES[sourceId],
+  }),
+);
+
+export const KANSAI_CINEMAS: Cinema[] = KANSAI_CINEMA_REFERENCES.map(
+  ({ sourceId, ...cinema }) => ({
+    ...cinema,
+    regionId: "kansai",
     source: SCHEDULE_SOURCES[sourceId],
   }),
 );
@@ -436,10 +807,33 @@ export const IMAX_CAPABLE_CINEMAS = TOKYO_CINEMAS.filter(
   (cinema) => cinema.imax,
 );
 
-export function getCinemaBySlug(slug: string | undefined): Cinema {
+export function getRegionContext(
+  rawRegion: string | string[] | undefined,
+): RegionContext {
+  const rawValue = Array.isArray(rawRegion) ? rawRegion[0] : rawRegion;
+  const regionId: RegionId = rawValue === "kansai" ? "kansai" : "tokyo";
+  const cinemas = regionId === "kansai" ? KANSAI_CINEMAS : TOKYO_CINEMAS;
+  const defaultSlug = regionId === "kansai"
+    ? DEFAULT_KANSAI_CINEMA_SLUG
+    : DEFAULT_CINEMA_SLUG;
+  const defaultCinema = cinemas.find((cinema) => cinema.slug === defaultSlug) ??
+    cinemas[0];
+
+  return {
+    region: REGIONS[regionId],
+    cinemas,
+    defaultCinema,
+    imaxCapableCinemas: cinemas.filter((cinema) => cinema.imax),
+  };
+}
+
+export function getCinemaBySlug(
+  slug: string | undefined,
+  regionId: RegionId = DEFAULT_REGION_ID,
+): Cinema {
+  const context = getRegionContext(regionId);
   return (
-    TOKYO_CINEMAS.find((cinema) => cinema.slug === slug) ??
-    TOKYO_CINEMAS.find((cinema) => cinema.slug === DEFAULT_CINEMA_SLUG) ??
-    TOKYO_CINEMAS[0]
+    context.cinemas.find((cinema) => cinema.slug === slug) ??
+    context.defaultCinema
   );
 }

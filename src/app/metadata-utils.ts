@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
-export const siteName = "Tokyo Movie Times";
+export const siteName = "Japan Movie Times";
 export const siteDescription =
-  "English-first cinema showtimes in Tokyo. Compare cinemas, movies, IMAX formats, languages, and seat availability.";
+  "English-first cinema showtimes in Tokyo and Kansai. Compare cinemas, movies, IMAX formats, languages, and seat availability.";
 export const socialImageAlt =
-  "Tokyo Movie Times preview with a cinema route mark and English-first Tokyo showtime planning details.";
+  "Japan Movie Times: movie times made easy, with English-first showtimes in Tokyo and Kansai.";
 
 export function getMetadataBase() {
   const url =

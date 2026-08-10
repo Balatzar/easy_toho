@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
-  DEFAULT_CINEMA_SLUG,
-  IMAX_CAPABLE_CINEMAS,
+  getRegionContext,
+  type Cinema,
+  type RegionId,
 } from "@/lib/cinemas";
 import {
   type ImaxAvailableMovie,
   getImaxAvailableMovies,
 } from "@/lib/schedule-aggregate";
-import { imaxHref, movieHref } from "@/lib/routes";
+import { routesFor } from "@/lib/routes";
 import { resolvePlanningSelection } from "@/lib/schedules";
 import {
   DateTabs,
@@ -21,14 +22,16 @@ import { BrandHeader } from "../brand";
 import { CinemaMapLink } from "../cinema-map-link";
 import { createPageMetadata } from "../metadata-utils";
 import { PendingLink } from "../pending-link";
+import { RegionSwitcher } from "../region-switcher";
 import { SectionNav } from "../section-nav";
 
 export const metadata: Metadata = createPageMetadata({
   title: "IMAX",
-  description: "IMAX cinema screenings across Tokyo.",
+  description: "IMAX cinema screenings across Japan's supported Regions.",
 });
 
 type SearchParams = Promise<{
+  region?: string | string[];
   date?: string | string[];
 }>;
 
@@ -38,6 +41,8 @@ export default async function ImaxPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const context = getRegionContext(params.region);
+  const routes = routesFor(context.region.id);
   const { days, selectedDate, selectedDay } = resolvePlanningSelection(
     params.date,
   );
@@ -48,12 +53,18 @@ export default async function ImaxPage({
         <header className="flex flex-col gap-4 rounded-md border border-stone-200 bg-white px-4 py-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <BrandHeader title="IMAX movies" />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <RegionSwitcher
+              activeRegionId={context.region.id}
+              section="imax"
+              selectedDate={selectedDate}
+            />
             <p className="text-sm font-medium text-stone-500">
               Showtimes are in JST
             </p>
             <SectionNav
               active="imax"
-              cinemaSlug={DEFAULT_CINEMA_SLUG}
+              regionId={context.region.id}
+              cinemaSlug={context.defaultCinema.slug}
               selectedDate={selectedDate}
             />
           </div>
@@ -62,7 +73,7 @@ export default async function ImaxPage({
         <DateTabs
           days={days}
           selectedDate={selectedDate}
-          hrefForDate={imaxHref}
+          hrefForDate={routes.imax}
         />
 
         <section className="min-w-0">
@@ -77,13 +88,20 @@ export default async function ImaxPage({
                   : selectedDate}
               </h2>
               <p className="text-sm text-stone-600">
-                {IMAX_CAPABLE_CINEMAS.length} IMAX Tokyo Cinemas
+                {context.imaxCapableCinemas.length} IMAX {context.region.name} Cinemas
               </p>
             </div>
           </div>
 
-          <Suspense key={selectedDate} fallback={<ImaxMovieListLoadingState />}>
-            <ImaxMovieListSection selectedDate={selectedDate} />
+          <Suspense
+            key={`${context.region.id}-${selectedDate}`}
+            fallback={<ImaxMovieListLoadingState />}
+          >
+            <ImaxMovieListSection
+              selectedDate={selectedDate}
+              regionId={context.region.id}
+              cinemas={context.imaxCapableCinemas}
+            />
           </Suspense>
         </section>
       </div>
@@ -93,10 +111,14 @@ export default async function ImaxPage({
 
 async function ImaxMovieListSection({
   selectedDate,
+  regionId,
+  cinemas,
 }: {
   selectedDate: string;
+  regionId: RegionId;
+  cinemas: Cinema[];
 }) {
-  const result = await getImaxAvailableMovies(selectedDate);
+  const result = await getImaxAvailableMovies(selectedDate, cinemas);
 
   if (result.movies.length === 0) {
     return (
@@ -122,6 +144,7 @@ async function ImaxMovieListSection({
           key={movie.id}
           movie={movie}
           selectedDate={selectedDate}
+          regionId={regionId}
         />
       ))}
     </div>
@@ -131,11 +154,13 @@ async function ImaxMovieListSection({
 function ImaxMovieCard({
   movie,
   selectedDate,
+  regionId,
 }: {
   movie: ImaxAvailableMovie;
   selectedDate: string;
+  regionId: RegionId;
 }) {
-  const detailHref = movieHref(movie.id, selectedDate);
+  const detailHref = routesFor(regionId).movie(movie.id, selectedDate);
 
   return (
     <article className="grid grid-cols-[96px_minmax(0,1fr)] overflow-hidden rounded-md border border-stone-200 bg-white shadow-sm transition-colors hover:border-stone-400 sm:grid-cols-[112px_minmax(0,1fr)] lg:grid-cols-[128px_minmax(240px,0.8fr)_minmax(420px,1.5fr)]">

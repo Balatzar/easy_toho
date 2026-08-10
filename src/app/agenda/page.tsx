@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import { BrandHeader } from "@/app/brand";
 import { createPageMetadata } from "@/app/metadata-utils";
 import { PendingLink } from "@/app/pending-link";
+import { RegionSwitcher } from "@/app/region-switcher";
 import { SectionNav } from "@/app/section-nav";
 import { MoviePoster } from "@/app/movies/components";
-import { DEFAULT_CINEMA_SLUG } from "@/lib/cinemas";
+import { getRegionContext, type RegionId } from "@/lib/cinemas";
 import { getJapanReleaseCalendar } from "@/lib/eiga-release-adapter";
 import {
   type JapanReleaseDateGroup,
@@ -15,8 +16,8 @@ import {
 } from "@/lib/eiga-release-calendar";
 import {
   type AgendaFilter,
-  agendaHref,
   normalizeAgendaFilter,
+  routesFor,
 } from "@/lib/routes";
 import { resolvePlanningSelection } from "@/lib/schedules";
 
@@ -28,6 +29,7 @@ export const metadata: Metadata = createPageMetadata({
 type SearchParams = Promise<{
   month?: string | string[];
   filter?: string | string[];
+  region?: string | string[];
 }>;
 
 export default async function AgendaPage({
@@ -38,6 +40,7 @@ export default async function AgendaPage({
   const params = await searchParams;
   const month = normalizeReleaseMonth(firstParam(params.month));
   const filter = normalizeAgendaFilter(firstParam(params.filter));
+  const context = getRegionContext(firstParam(params.region));
   const selectedDate = resolvePlanningSelection(undefined).selectedDate;
 
   return (
@@ -45,14 +48,28 @@ export default async function AgendaPage({
       <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <header className="flex flex-col gap-4 rounded-md border border-stone-200 bg-white px-4 py-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <BrandHeader title="Japan release calendar" />
-          <SectionNav
-            active="agenda"
-            cinemaSlug={DEFAULT_CINEMA_SLUG}
-            selectedDate={selectedDate}
-          />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <RegionSwitcher
+              activeRegionId={context.region.id}
+              section="agenda"
+              selectedDate={selectedDate}
+              agendaMonth={month}
+              agendaFilter={filter}
+            />
+            <SectionNav
+              active="agenda"
+              regionId={context.region.id}
+              cinemaSlug={context.defaultCinema.slug}
+              selectedDate={selectedDate}
+            />
+          </div>
         </header>
 
-        <AgendaControls month={month} filter={filter} />
+        <AgendaControls
+          month={month}
+          filter={filter}
+          regionId={context.region.id}
+        />
 
         <Suspense key={`${month}-${filter}`} fallback={<AgendaLoadingState />}>
           <AgendaContent month={month} filter={filter} />
@@ -65,16 +82,20 @@ export default async function AgendaPage({
 function AgendaControls({
   month,
   filter,
+  regionId,
 }: {
   month: string;
   filter: AgendaFilter;
+  regionId: RegionId;
 }) {
+  const routes = routesFor(regionId);
+
   return (
     <section className="rounded-md border border-stone-200 bg-white p-4 shadow-sm">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between gap-2 sm:justify-start">
           <PendingLink
-            href={agendaHref(shiftReleaseMonth(month, -1), filter)}
+            href={routes.agenda(shiftReleaseMonth(month, -1), filter)}
             aria-label="Previous month"
             className="rounded-md border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:border-stone-400 hover:text-stone-950"
           >
@@ -84,7 +105,7 @@ function AgendaControls({
             {releaseMonthLabel(month)}
           </h2>
           <PendingLink
-            href={agendaHref(shiftReleaseMonth(month, 1), filter)}
+            href={routes.agenda(shiftReleaseMonth(month, 1), filter)}
             aria-label="Next month"
             className="rounded-md border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:border-stone-400 hover:text-stone-950"
           >
@@ -96,10 +117,20 @@ function AgendaControls({
           className="flex rounded-md border border-stone-200 bg-stone-50 p-1"
           aria-label="Release filter"
         >
-          <FilterLink month={month} value="all" activeFilter={filter}>
+          <FilterLink
+            month={month}
+            value="all"
+            activeFilter={filter}
+            regionId={regionId}
+          >
             All releases
           </FilterLink>
-          <FilterLink month={month} value="english" activeFilter={filter}>
+          <FilterLink
+            month={month}
+            value="english"
+            activeFilter={filter}
+            regionId={regionId}
+          >
             English
           </FilterLink>
         </nav>
@@ -112,18 +143,20 @@ function FilterLink({
   month,
   value,
   activeFilter,
+  regionId,
   children,
 }: {
   month: string;
   value: AgendaFilter;
   activeFilter: AgendaFilter;
+  regionId: RegionId;
   children: React.ReactNode;
 }) {
   const active = value === activeFilter;
 
   return (
     <PendingLink
-      href={agendaHref(month, value)}
+      href={routesFor(regionId).agenda(month, value)}
       aria-current={active ? "page" : undefined}
       className={[
         "flex-1 rounded px-3 py-2 text-center text-sm font-semibold sm:flex-none",

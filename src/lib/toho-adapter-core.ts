@@ -47,6 +47,16 @@ const TOHO_CINEMA_CONFIGS = {
   "fuchu": { scheduleCode: "012", theaterCode: "012" },
   "tachikawa-tachihi": { scheduleCode: "085", theaterCode: "085" },
   "kinshicho": { scheduleCode: "029", theaterCode: "029" },
+  "umeda-toho": { scheduleCode: "037", theaterCode: "037" },
+  "namba-toho": { scheduleCode: "032", theaterCode: "032" },
+  "senboku-toho": { scheduleCode: "005", theaterCode: "005" },
+  "otori-toho": { scheduleCode: "045", theaterCode: "045" },
+  "kuzuha-mall-toho": { scheduleCode: "072", theaterCode: "072" },
+  "seven-park-amami-toho": { scheduleCode: "086", theaterCode: "086" },
+  "lalaport-kadoma-toho": { scheduleCode: "088", theaterCode: "088" },
+  "nijo-toho": { scheduleCode: "023", theaterCode: "023" },
+  "nishinomiya-os-toho": { scheduleCode: "064", theaterCode: "064" },
+  "itami-toho": { scheduleCode: "038", theaterCode: "038" },
 } satisfies Record<CinemaSlugFor<"toho">, TohoCinemaConfig>;
 
 function tohoCinemaConfig(cinemaSlug: string): TohoCinemaConfig {

@@ -1,10 +1,5 @@
-import {
-  agendaHref,
-  imaxHref,
-  moviesHref,
-  plannerHref,
-  statsHref,
-} from "@/lib/routes";
+import type { RegionId } from "@/lib/cinemas";
+import { routesFor } from "@/lib/routes";
 import { PendingLink } from "./pending-link";
 
 type Section = "cinemas" | "agenda" | "movies" | "imax" | "stats";
@@ -17,45 +12,49 @@ const inactiveClass =
 
 export function SectionNav({
   active,
+  regionId,
   cinemaSlug,
   selectedDate,
 }: {
   active: Section;
+  regionId: RegionId;
   cinemaSlug: string;
   selectedDate: string;
 }) {
+  const routes = routesFor(regionId);
+
   return (
     <nav className="flex flex-wrap gap-2 text-sm font-semibold">
       <PendingLink
-        href={plannerHref(cinemaSlug, selectedDate)}
+        href={routes.planner(cinemaSlug, selectedDate)}
         aria-current={active === "cinemas" ? "page" : undefined}
         className={active === "cinemas" ? activeClass : inactiveClass}
       >
         Cinemas
       </PendingLink>
       <PendingLink
-        href={agendaHref()}
+        href={routes.agenda()}
         aria-current={active === "agenda" ? "page" : undefined}
         className={active === "agenda" ? activeClass : inactiveClass}
       >
         Agenda
       </PendingLink>
       <PendingLink
-        href={moviesHref(selectedDate)}
+        href={routes.movies(selectedDate)}
         aria-current={active === "movies" ? "page" : undefined}
         className={active === "movies" ? activeClass : inactiveClass}
       >
         Movies
       </PendingLink>
       <PendingLink
-        href={imaxHref(selectedDate)}
+        href={routes.imax(selectedDate)}
         aria-current={active === "imax" ? "page" : undefined}
         className={active === "imax" ? activeClass : inactiveClass}
       >
         IMAX
       </PendingLink>
       <PendingLink
-        href={statsHref(selectedDate)}
+        href={routes.stats(selectedDate)}
         aria-current={active === "stats" ? "page" : undefined}
         className={active === "stats" ? activeClass : inactiveClass}
       >

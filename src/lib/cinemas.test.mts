@@ -4,8 +4,10 @@ import test from "node:test";
 
 import {
   DEFAULT_CINEMA_SLUG,
+  KANSAI_CINEMAS,
   TOKYO_CINEMAS,
   getCinemaBySlug,
+  getRegionContext,
 } from "./cinemas.ts";
 
 const EXPECTED_CINEMA_SLUGS = [
@@ -61,7 +63,49 @@ const EXPECTED_CINEMA_SLUGS = [
 ];
 
 const EXPECTED_CATALOG_DIGEST =
-  "1205d6bd102781e849b8c66774d4d9876149a77f76c2c4bee137c05d11c84f18";
+  "bf78a94b8752d2a14c6d5ad1d6af48bf6146f18618f767bb349a14a9937b00f0";
+
+const EXPECTED_KANSAI_CINEMA_SLUGS = [
+  "umeda-toho",
+  "namba-toho",
+  "senboku-toho",
+  "otori-toho",
+  "kuzuha-mall-toho",
+  "seven-park-amami-toho",
+  "lalaport-kadoma-toho",
+  "movix-yao",
+  "t-joy-umeda",
+  "osaka-station-city-cinema",
+  "namba-parks-cinema",
+  "109-osaka-expocity",
+  "theatre-umeda",
+  "kino-cinema-shinsaibashi",
+  "cine-nouveau",
+  "cine-nouveau-x",
+  "seventh-art-theater",
+  "theater-seven",
+  "nijo-toho",
+  "movix-kyoto",
+  "t-joy-kyoto",
+  "kyoto-cinema",
+  "uplink-kyoto",
+  "demachiza",
+  "aeon-cinema-kyoto-katsuragawa",
+  "nishinomiya-os-toho",
+  "itami-toho",
+  "movix-amagasaki",
+  "109-hat-kobe",
+  "os-cinemas-mint-kobe",
+  "kino-cinema-kobe-kokusai",
+  "os-cinemas-kobe-harborland",
+  "cine-libre-kobe",
+  "motomachi-eigakan",
+  "tsukaguchi-sun-sun-theater",
+  "earth-cinemas-himeji",
+];
+
+const EXPECTED_KANSAI_CATALOG_DIGEST =
+  "c4d94249a72cd025137950bd1c2b94c96e3c4506de18028a85b9e4b23efc1965";
 
 test("preserves the curated Tokyo Cinema catalogue and ordering", () => {
   assert.deepEqual(
@@ -85,7 +129,7 @@ test("preserves the curated Tokyo Cinema catalogue and ordering", () => {
       .update(JSON.stringify(TOKYO_CINEMAS))
       .digest("hex"),
     EXPECTED_CATALOG_DIGEST,
-    "Cinema names, areas, coordinates, IMAX Capability, or sources changed",
+    "Cinema names, areas, coordinates, Region, IMAX Capability, or sources changed",
   );
 });
 
@@ -109,4 +153,64 @@ test("keeps provider configuration out of the Cinema interface", () => {
 test("falls back to the curated default Cinema", () => {
   assert.equal(getCinemaBySlug(undefined).slug, DEFAULT_CINEMA_SLUG);
   assert.equal(getCinemaBySlug("not-a-cinema").slug, DEFAULT_CINEMA_SLUG);
+});
+
+test("resolves one complete Cinema catalogue for the selected Region", () => {
+  const fallback = getRegionContext("not-a-region");
+  const kansai = getRegionContext("kansai");
+
+  assert.deepEqual(
+    {
+      fallback: {
+        region: fallback.region.id,
+        defaultCinema: fallback.defaultCinema.slug,
+        cinemaCount: fallback.cinemas.length,
+      },
+      kansai: {
+        region: kansai.region.id,
+        defaultCinema: kansai.defaultCinema.slug,
+        cinemaCount: kansai.cinemas.length,
+        sources: Object.fromEntries(
+          ["toho", "smt", "tjoy", "eiga"].map((sourceId) => [
+            sourceId,
+            kansai.cinemas.filter((cinema) => cinema.source.id === sourceId)
+              .length,
+          ]),
+        ),
+        prefectures: Object.fromEntries(
+          ["Osaka", "Kyoto", "Hyogo"].map((prefecture) => [
+            prefecture,
+            kansai.cinemas.filter((cinema) => cinema.prefecture === prefecture)
+              .length,
+          ]),
+        ),
+      },
+    },
+    {
+      fallback: {
+        region: "tokyo",
+        defaultCinema: "ikebukuro",
+        cinemaCount: 49,
+      },
+      kansai: {
+        region: "kansai",
+        defaultCinema: "t-joy-umeda",
+        cinemaCount: 36,
+        sources: { toho: 10, smt: 3, tjoy: 2, eiga: 21 },
+        prefectures: { Osaka: 18, Kyoto: 7, Hyogo: 11 },
+      },
+    },
+  );
+
+  assert.deepEqual(
+    KANSAI_CINEMAS.map((cinema) => cinema.slug),
+    EXPECTED_KANSAI_CINEMA_SLUGS,
+  );
+  assert.equal(
+    createHash("sha256")
+      .update(JSON.stringify(KANSAI_CINEMAS))
+      .digest("hex"),
+    EXPECTED_KANSAI_CATALOG_DIGEST,
+    "Kansai Cinema names, areas, coordinates, Region, IMAX Capability, or sources changed",
+  );
 });

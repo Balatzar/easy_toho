@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
-  DEFAULT_CINEMA_SLUG,
-  TOKYO_CINEMAS,
+  getRegionContext,
+  type Cinema,
+  type RegionId,
 } from "@/lib/cinemas";
 import { getEnglishWatchableMovies } from "@/lib/schedule-aggregate";
-import { moviesHref, movieHref } from "@/lib/routes";
+import { routesFor } from "@/lib/routes";
 import { resolvePlanningSelection } from "@/lib/schedules";
 import {
   DateTabs,
@@ -15,14 +16,16 @@ import {
 import { BrandHeader } from "../brand";
 import { createPageMetadata } from "../metadata-utils";
 import { PendingLink } from "../pending-link";
+import { RegionSwitcher } from "../region-switcher";
 import { SectionNav } from "../section-nav";
 
 export const metadata: Metadata = createPageMetadata({
   title: "Movies",
-  description: "English-watchable cinema movies across Tokyo.",
+  description: "English-watchable cinema movies across Japan's supported Regions.",
 });
 
 type SearchParams = Promise<{
+  region?: string | string[];
   date?: string | string[];
 }>;
 
@@ -32,6 +35,8 @@ export default async function MoviesPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const context = getRegionContext(params.region);
+  const routes = routesFor(context.region.id);
   const { days, selectedDate, selectedDay } = resolvePlanningSelection(
     params.date,
   );
@@ -42,12 +47,18 @@ export default async function MoviesPage({
         <header className="flex flex-col gap-4 rounded-md border border-stone-200 bg-white px-4 py-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <BrandHeader title="English-watchable movies" />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <RegionSwitcher
+              activeRegionId={context.region.id}
+              section="movies"
+              selectedDate={selectedDate}
+            />
             <p className="text-sm font-medium text-stone-500">
               Showtimes are in JST
             </p>
             <SectionNav
               active="movies"
-              cinemaSlug={DEFAULT_CINEMA_SLUG}
+              regionId={context.region.id}
+              cinemaSlug={context.defaultCinema.slug}
               selectedDate={selectedDate}
             />
           </div>
@@ -56,14 +67,14 @@ export default async function MoviesPage({
         <DateTabs
           days={days}
           selectedDate={selectedDate}
-          hrefForDate={moviesHref}
+          hrefForDate={routes.movies}
         />
 
         <section className="min-w-0">
           <div className="mb-4 rounded-md border border-stone-200 bg-white p-4 shadow-sm">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-red-700">
-                English-watchable across Tokyo
+                English-watchable across {context.region.name}
               </p>
               <h2 className="mt-1 text-2xl font-semibold leading-tight text-stone-950">
                 {selectedDay
@@ -71,13 +82,20 @@ export default async function MoviesPage({
                   : selectedDate}
               </h2>
               <p className="text-sm text-stone-600">
-                {TOKYO_CINEMAS.length} Tokyo Cinemas
+                {context.cinemas.length} {context.region.name} Cinemas
               </p>
             </div>
           </div>
 
-          <Suspense key={selectedDate} fallback={<MovieGridLoadingState />}>
-            <MovieIndexSection selectedDate={selectedDate} />
+          <Suspense
+            key={`${context.region.id}-${selectedDate}`}
+            fallback={<MovieGridLoadingState />}
+          >
+            <MovieIndexSection
+              selectedDate={selectedDate}
+              regionId={context.region.id}
+              cinemas={context.cinemas}
+            />
           </Suspense>
         </section>
       </div>
@@ -87,10 +105,15 @@ export default async function MoviesPage({
 
 async function MovieIndexSection({
   selectedDate,
+  regionId,
+  cinemas,
 }: {
   selectedDate: string;
+  regionId: RegionId;
+  cinemas: Cinema[];
 }) {
-  const result = await getEnglishWatchableMovies(selectedDate);
+  const result = await getEnglishWatchableMovies(selectedDate, cinemas);
+  const routes = routesFor(regionId);
 
   if (result.movies.length === 0) {
     return (
@@ -115,7 +138,7 @@ async function MovieIndexSection({
         {result.movies.map((movie) => (
           <PendingLink
             key={movie.id}
-            href={movieHref(movie.id, selectedDate)}
+            href={routes.movie(movie.id, selectedDate)}
             className="group rounded-md border border-stone-200 bg-white p-2 shadow-sm transition-colors hover:border-stone-400"
           >
             <MoviePoster title={movie.title} artworkUrl={movie.artworkUrl} />

@@ -5,8 +5,8 @@ import "leaflet/dist/leaflet.css";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Map as LeafletMap, Marker as LeafletMarker } from "leaflet";
-import type { Cinema } from "@/lib/cinemas";
-import { plannerHref } from "@/lib/routes";
+import type { Cinema, RegionId } from "@/lib/cinemas";
+import { routesFor } from "@/lib/routes";
 import { CinemaMapLink } from "./cinema-map-link";
 import { PendingLink, usePendingNavigation } from "./pending-link";
 
@@ -19,6 +19,8 @@ type RememberedMapView = {
 
 type CinemaSelectorProps = {
   cinemas: Cinema[];
+  regionId: RegionId;
+  regionName: string;
   selectedCinemaSlug: string;
   selectedDate: string;
 };
@@ -32,10 +34,12 @@ const PIN_DISPLAY_OFFSETS: Record<string, [number, number]> = {
   "shinjuku-wald-9": [24, -18],
 };
 
-let rememberedMapView: RememberedMapView | null = null;
+const rememberedMapViews: Partial<Record<RegionId, RememberedMapView>> = {};
 
 export function CinemaSelector({
   cinemas,
+  regionId,
+  regionName,
   selectedCinemaSlug,
   selectedDate,
 }: CinemaSelectorProps) {
@@ -55,11 +59,11 @@ export function CinemaSelector({
           <p className="mt-1 text-xs text-stone-500">
             {selectedCinema
               ? `${selectedCinema.area} / ${selectedCinema.source.name}`
-              : "Tokyo cinema map"}
+              : `${regionName} cinema map`}
           </p>
         </div>
         <span className="rounded border border-stone-200 px-2 py-1 text-xs font-semibold text-stone-600">
-          {cinemas.length} Tokyo
+          {cinemas.length} {regionName}
         </span>
       </div>
 
@@ -98,6 +102,8 @@ export function CinemaSelector({
       {activeView === "map" ? (
         <CinemaMap
           cinemas={cinemas}
+          regionId={regionId}
+          regionName={regionName}
           selectedCinemaSlug={selectedCinemaSlug}
           selectedDate={selectedDate}
           onMapError={handleMapError}
@@ -105,6 +111,8 @@ export function CinemaSelector({
       ) : (
         <CinemaList
           cinemas={cinemas}
+          regionId={regionId}
+          regionName={regionName}
           selectedCinemaSlug={selectedCinemaSlug}
           selectedDate={selectedDate}
         />
@@ -115,6 +123,8 @@ export function CinemaSelector({
 
 function CinemaMap({
   cinemas,
+  regionId,
+  regionName,
   selectedCinemaSlug,
   selectedDate,
   onMapError,
@@ -220,7 +230,7 @@ function CinemaMap({
           scrollWheelZoom: false,
         });
         mapRef.current = map;
-        map.on("moveend zoomend", () => rememberMapView(map));
+        map.on("moveend zoomend", () => rememberMapView(map, regionId));
 
         L.tileLayer(
           "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
@@ -266,19 +276,23 @@ function CinemaMap({
 
           marker.on("click", () => {
             if (cinema.slug === selectedCinemaSlugRef.current) return;
-            if (mapRef.current) rememberMapView(mapRef.current);
+            if (mapRef.current) rememberMapView(mapRef.current, regionId);
 
             pendingNavigationRef.current?.setPendingLinkId(mapPendingLinkId);
             setPendingCinemaSlug(cinema.slug);
 
             routerRef.current.push(
-              plannerHref(cinema.slug, selectedDateRef.current),
+              routesFor(regionId).planner(
+                cinema.slug,
+                selectedDateRef.current,
+              ),
               { scroll: false },
             );
           });
           markers.set(cinema.slug, marker);
         }
 
+        const rememberedMapView = rememberedMapViews[regionId];
         if (rememberedMapView) {
           map.setView(rememberedMapView.center, rememberedMapView.zoom, {
             animate: false,
@@ -305,7 +319,7 @@ function CinemaMap({
       leafletRef.current = null;
       markers.clear();
     };
-  }, [cinemaSignature, mapPendingLinkId, onMapError]);
+  }, [cinemaSignature, mapPendingLinkId, onMapError, regionId]);
 
   useEffect(() => {
     const L = leafletRef.current;
@@ -341,7 +355,7 @@ function CinemaMap({
         ref={containerRef}
         className="cinema-map h-[320px] overflow-hidden rounded-md border border-stone-200 bg-stone-100 sm:h-[380px] lg:h-[430px]"
         aria-busy={pendingCinema ? "true" : undefined}
-        aria-label="Tokyo Cinema map"
+        aria-label={`${regionName} Cinema map`}
       />
       {pendingCinema ? (
         <div
@@ -355,10 +369,10 @@ function CinemaMap({
   );
 }
 
-function rememberMapView(map: LeafletMap): void {
+function rememberMapView(map: LeafletMap, regionId: RegionId): void {
   const center = map.getCenter();
 
-  rememberedMapView = {
+  rememberedMapViews[regionId] = {
     center: [center.lat, center.lng],
     zoom: map.getZoom(),
   };
@@ -394,11 +408,13 @@ function tooltipClass(selected: boolean): string {
 
 function CinemaList({
   cinemas,
+  regionId,
+  regionName,
   selectedCinemaSlug,
   selectedDate,
 }: CinemaSelectorProps) {
   return (
-    <nav className="grid gap-1.5" aria-label="Tokyo Cinemas">
+    <nav className="grid gap-1.5" aria-label={`${regionName} Cinemas`}>
       {cinemas.map((cinema) => {
         const selected = cinema.slug === selectedCinemaSlug;
 
@@ -413,7 +429,7 @@ function CinemaList({
             ].join(" ")}
           >
             <PendingLink
-              href={`${plannerHref(cinema.slug, selectedDate)}#movies`}
+              href={`${routesFor(regionId).planner(cinema.slug, selectedDate)}#movies`}
               className="block min-w-0 flex-1 rounded-l-md py-2 pl-3 text-left"
             >
               <span className="block text-sm font-semibold">{cinema.name}</span>

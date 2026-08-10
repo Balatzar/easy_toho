@@ -1,4 +1,4 @@
-import { IMAX_CAPABLE_CINEMAS, type Cinema } from "./cinemas";
+import type { Cinema } from "./cinemas";
 import {
   type CinemaScheduleFailure,
   type LoadedCinemaSchedule,
@@ -8,6 +8,7 @@ import {
   isImaxScreening,
 } from "./schedules";
 import { earliestMinutes } from "./schedule-model";
+import { sortImaxAvailableMovies } from "./imax-movie-order";
 import {
   type CinemaMovieCard,
   findMovieIdentityGroup,
@@ -66,8 +67,9 @@ type LanguageShowtimeBuckets = {
 
 export async function getEnglishWatchableMovies(
   selectedDate: string,
+  cinemas: Cinema[],
 ): Promise<EnglishWatchableMoviesResult> {
-  const schedules = await getCinemaSchedules(selectedDate);
+  const schedules = await getCinemaSchedules(selectedDate, cinemas);
   const movies = groupMovieIdentities(
     cinemaMovieCards(schedules.loaded).filter(({ card }) =>
       card.showtimes.some((showtime) => showtime.language === "english"),
@@ -99,11 +101,9 @@ export async function getEnglishWatchableMovies(
 
 export async function getImaxAvailableMovies(
   selectedDate: string,
+  cinemas: Cinema[],
 ): Promise<ImaxAvailableMoviesResult> {
-  const schedules = await getCinemaSchedules(
-    selectedDate,
-    IMAX_CAPABLE_CINEMAS,
-  );
+  const schedules = await getCinemaSchedules(selectedDate, cinemas);
   const movies = groupMovieIdentities(
     cinemaMovieCards(schedules.loaded).filter(({ card }) =>
       card.showtimes.some(isImaxScreening),
@@ -120,23 +120,12 @@ export async function getImaxAvailableMovies(
     return {
       ...movie,
       cinemas,
-      earliestImaxMinutes: earliestMinutes(
-        cinemas.flatMap(({ englishShowtimes, otherShowtimes }) => [
-          ...englishShowtimes,
-          ...otherShowtimes,
-        ]),
-      ),
     };
   });
 
   return {
-    movies: movies
-      .sort((a, b) => {
-        const time = a.earliestImaxMinutes - b.earliestImaxMinutes;
-        if (time !== 0) return time;
-        return a.title.localeCompare(b.title);
-      })
-      .map((movie) => ({
+    movies: sortImaxAvailableMovies(
+      movies.map((movie) => ({
         id: movie.id,
         title: movie.title,
         artworkUrl: movie.artworkUrl,
@@ -144,6 +133,7 @@ export async function getImaxAvailableMovies(
         rating: movie.rating,
         cinemas: movie.cinemas.sort(compareImaxMovieCinemas),
       })),
+    ),
     failedCinemas: schedules.failedCinemas,
   };
 }
@@ -151,8 +141,9 @@ export async function getImaxAvailableMovies(
 export async function getMovieProjectionList(
   movieId: string,
   selectedDate: string,
+  regionCinemas: Cinema[],
 ): Promise<MovieProjectionResult> {
-  const schedules = await getCinemaSchedules(selectedDate);
+  const schedules = await getCinemaSchedules(selectedDate, regionCinemas);
   const movie = findMovieIdentityGroup(
     cinemaMovieCards(schedules.loaded),
     movieId,

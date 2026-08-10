@@ -36,6 +36,9 @@ type SmtCinemaConfig = {
 const SMT_CINEMA_CONFIGS = {
   "marunouchi-piccadilly": { schedulePrefix: "s0100", theaterCode: "1052" },
   "shinjuku-piccadilly": { schedulePrefix: "s0100", theaterCode: "1051" },
+  "movix-yao": { schedulePrefix: "s0100", theaterCode: "1029" },
+  "movix-kyoto": { schedulePrefix: "s0100", theaterCode: "1032" },
+  "movix-amagasaki": { schedulePrefix: "s0100", theaterCode: "1031" },
 } satisfies Record<CinemaSlugFor<"smt">, SmtCinemaConfig>;
 
 function smtCinemaConfig(cinemaSlug: string): SmtCinemaConfig {

@@ -36,6 +36,8 @@ const TJOY_CINEMA_CONFIGS = {
   "shinjuku-wald-9": { sitePath: "shinjuku_wald9", theaterId: "140" },
   "t-joy-seibu-oizumi": { sitePath: "t-joy_seibu_oizumi", theaterId: "120" },
   "t-joy-prince-shinagawa": { sitePath: "tjoy-prince-shinagawa", theaterId: "180" },
+  "t-joy-umeda": { sitePath: "t-joy_umeda", theaterId: "320" },
+  "t-joy-kyoto": { sitePath: "t-joy_kyoto", theaterId: "360" },
 } satisfies Record<CinemaSlugFor<"tjoy">, TjoyCinemaConfig>;
 
 function tjoyCinemaConfig(cinemaSlug: string): TjoyCinemaConfig {

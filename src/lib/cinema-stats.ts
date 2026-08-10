@@ -1,4 +1,4 @@
-import { TOKYO_CINEMAS, type Cinema } from "./cinemas";
+import type { Cinema } from "./cinemas";
 import {
   type CinemaScheduleFailure,
   type LoadedCinemaSchedule,
@@ -75,14 +75,20 @@ const TIME_BUCKETS = [
 
 export async function getCinemaStats(
   selectedDate: string,
+  cinemas: Cinema[],
 ): Promise<CinemaStatsResult> {
-  const schedules = await getCinemaSchedules(selectedDate);
-  return aggregateCinemaStats(schedules.loaded, schedules.failedCinemas);
+  const schedules = await getCinemaSchedules(selectedDate, cinemas);
+  return aggregateCinemaStats(
+    schedules.loaded,
+    schedules.failedCinemas,
+    cinemas.length,
+  );
 }
 
 function aggregateCinemaStats(
   schedules: LoadedCinemaSchedule[],
   failedCinemas: CinemaScheduleFailure[],
+  totalCinemaCount: number,
 ): CinemaStatsResult {
   const movies = groupMovieIdentities(
     schedules.flatMap(({ cinema, cards }) =>
@@ -137,7 +143,7 @@ function aggregateCinemaStats(
 
   return {
     cinemaCount: schedules.length,
-    totalCinemaCount: TOKYO_CINEMAS.length,
+    totalCinemaCount,
     movieCount: movies.length,
     showtimeCount,
     englishShowtimeCount,

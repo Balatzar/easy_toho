@@ -146,6 +146,8 @@ function cinema(sourceId: Cinema["source"]["id"], sourceName: string): Cinema {
     slug: `${sourceId}-cinema`,
     name: `${sourceName} Cinema`,
     area: "Tokyo",
+    prefecture: "Tokyo",
+    regionId: "tokyo",
     coordinates: { lat: 35.68, lng: 139.76 },
     imax: null,
     source: { id: sourceId, name: sourceName },

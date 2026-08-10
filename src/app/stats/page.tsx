@@ -1,29 +1,31 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { DEFAULT_CINEMA_SLUG } from "@/lib/cinemas";
+import {
+  getRegionContext,
+  type Cinema,
+  type RegionId,
+} from "@/lib/cinemas";
 import {
   type CinemaStatsResult,
   getCinemaStats,
 } from "@/lib/cinema-stats";
-import {
-  movieHref,
-  plannerHref,
-  statsHref,
-} from "@/lib/routes";
+import { routesFor } from "@/lib/routes";
 import { resolvePlanningSelection } from "@/lib/schedules";
 import { BrandHeader } from "../brand";
 import { createPageMetadata } from "../metadata-utils";
 import { DateTabs, PartialScheduleWarning } from "../movies/components";
 import { PendingLink } from "../pending-link";
+import { RegionSwitcher } from "../region-switcher";
 import { SectionNav } from "../section-nav";
 
 export const metadata: Metadata = createPageMetadata({
   title: "Cinema Stats",
-  description: "A daily overview of cinema screenings across Tokyo.",
+  description: "A daily overview of cinema screenings across supported regions in Japan.",
 });
 
 type SearchParams = Promise<{
   date?: string | string[];
+  region?: string | string[];
 }>;
 
 export default async function StatsPage({
@@ -35,20 +37,28 @@ export default async function StatsPage({
   const { days, selectedDate, selectedDay } = resolvePlanningSelection(
     params.date,
   );
+  const context = getRegionContext(firstParam(params.region));
+  const routes = routesFor(context.region.id);
   const dateLabel = `${selectedDay.weekday}, ${selectedDay.label}`;
 
   return (
     <main className="min-h-screen bg-[#f5f2ec] text-stone-950">
       <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <header className="flex flex-col gap-4 rounded-md border border-stone-200 bg-white px-4 py-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-          <BrandHeader title="Tokyo cinema stats" />
+          <BrandHeader title={`${context.region.name} cinema stats`} />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <RegionSwitcher
+              activeRegionId={context.region.id}
+              section="stats"
+              selectedDate={selectedDate}
+            />
             <p className="text-sm font-medium text-stone-500">
               Showtimes are in JST
             </p>
             <SectionNav
               active="stats"
-              cinemaSlug={DEFAULT_CINEMA_SLUG}
+              regionId={context.region.id}
+              cinemaSlug={context.defaultCinema.slug}
               selectedDate={selectedDate}
             />
           </div>
@@ -57,14 +67,20 @@ export default async function StatsPage({
         <DateTabs
           days={days}
           selectedDate={selectedDate}
-          hrefForDate={statsHref}
+          hrefForDate={routes.stats}
         />
 
         <Suspense
-          key={selectedDate}
+          key={`${context.region.id}-${selectedDate}`}
           fallback={<StatsLoadingState dateLabel={dateLabel} />}
         >
-          <StatsDashboard selectedDate={selectedDate} dateLabel={dateLabel} />
+          <StatsDashboard
+            selectedDate={selectedDate}
+            dateLabel={dateLabel}
+            cinemas={context.cinemas}
+            regionId={context.region.id}
+            regionName={context.region.name}
+          />
         </Suspense>
       </div>
     </main>
@@ -74,11 +90,17 @@ export default async function StatsPage({
 async function StatsDashboard({
   selectedDate,
   dateLabel,
+  cinemas,
+  regionId,
+  regionName,
 }: {
   selectedDate: string;
   dateLabel: string;
+  cinemas: Cinema[];
+  regionId: RegionId;
+  regionName: string;
 }) {
-  const stats = await getCinemaStats(selectedDate);
+  const stats = await getCinemaStats(selectedDate, cinemas);
 
   if (stats.cinemaCount === 0) {
     return (
@@ -117,13 +139,13 @@ async function StatsDashboard({
         <div className="relative grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-300">
-              Tokyo&apos;s cinema schedule
+              {regionName}&apos;s cinema schedule
             </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
               {dateLabel}
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-stone-300 sm:text-base">
-              A daily overview built from every reporting Tokyo Cinema —
+              A daily overview built from every reporting {regionName} cinema —
               what is playing, where schedules are densest, and how start times
               are spread through the day.
             </p>
@@ -146,7 +168,7 @@ async function StatsDashboard({
         <MetricCard
           label="Movies playing"
           value={formatNumber(stats.movieCount)}
-          detail="Distinct movies across Tokyo"
+          detail={`Distinct movies across ${regionName}`}
           icon={<FilmIcon />}
         />
         <MetricCard
@@ -173,12 +195,20 @@ async function StatsDashboard({
       </dl>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-        <TopCinemas stats={stats} selectedDate={selectedDate} />
-        <DailyRhythm stats={stats} />
+        <TopCinemas
+          stats={stats}
+          selectedDate={selectedDate}
+          regionId={regionId}
+        />
+        <DailyRhythm stats={stats} regionName={regionName} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]">
-        <PopularMovies stats={stats} selectedDate={selectedDate} />
+        <PopularMovies
+          stats={stats}
+          selectedDate={selectedDate}
+          regionId={regionId}
+        />
         <FormatMix stats={stats} />
       </div>
 
@@ -236,9 +266,11 @@ function MetricCard({
 function TopCinemas({
   stats,
   selectedDate,
+  regionId,
 }: {
   stats: CinemaStatsResult;
   selectedDate: string;
+  regionId: RegionId;
 }) {
   const cinemas = stats.cinemas.slice(0, 8);
   const max = Math.max(...cinemas.map((cinema) => cinema.showtimeCount), 1);
@@ -261,7 +293,10 @@ function TopCinemas({
             <div className="min-w-0">
               <div className="flex items-baseline justify-between gap-3">
                 <PendingLink
-                  href={plannerHref(item.cinema.slug, selectedDate)}
+                  href={routesFor(regionId).planner(
+                    item.cinema.slug,
+                    selectedDate,
+                  )}
                   className="truncate text-sm font-semibold text-stone-900 hover:text-red-700 hover:underline"
                 >
                   {item.cinema.name}
@@ -287,12 +322,18 @@ function TopCinemas({
   );
 }
 
-function DailyRhythm({ stats }: { stats: CinemaStatsResult }) {
+function DailyRhythm({
+  stats,
+  regionName,
+}: {
+  stats: CinemaStatsResult;
+  regionName: string;
+}) {
   const max = Math.max(...stats.timeBuckets.map((bucket) => bucket.count), 1);
 
   return (
     <DashboardCard
-      eyebrow="Across Tokyo"
+      eyebrow={`Across ${regionName}`}
       title="Showtime distribution"
       subtitle="Published start times by part of day"
     >
@@ -335,9 +376,11 @@ function DailyRhythm({ stats }: { stats: CinemaStatsResult }) {
 function PopularMovies({
   stats,
   selectedDate,
+  regionId,
 }: {
   stats: CinemaStatsResult;
   selectedDate: string;
+  regionId: RegionId;
 }) {
   const movies = stats.movies.slice(0, 6);
 
@@ -358,7 +401,7 @@ function PopularMovies({
             </span>
             <div className="min-w-0">
               <PendingLink
-                href={movieHref(movie.id, selectedDate)}
+                href={routesFor(regionId).movie(movie.id, selectedDate)}
                 className="block truncate text-sm font-semibold text-stone-900 hover:text-red-700 hover:underline"
               >
                 {movie.title}
@@ -511,4 +554,8 @@ function percentage(value: number, total: number): number {
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
+}
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
